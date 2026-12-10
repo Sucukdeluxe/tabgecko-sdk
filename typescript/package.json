@@ -1,0 +1,19 @@
+{
+  "name": "tabgecko-sdk",
+  "version": "0.7.12",
+  "description": "Zero-dependency TypeScript/JavaScript SDK for TabGecko Local API",
+  "type": "module",
+  "exports": {
+    ".": "./adbrowser.ts"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "homepage": "https://tabgecko.com",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Sucukdeluxe/tabgecko-sdk.git",
+    "directory": "typescript"
+  },
+  "license": "MIT"
+}

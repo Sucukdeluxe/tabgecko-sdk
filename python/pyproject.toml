@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tabgecko-sdk"
+version = "0.7.12"
+description = "Zero-dependency Python client for the TabGecko Local API"
+readme = "../README.md"
+requires-python = ">=3.8"
+license = { text = "MIT" }
+dependencies = []
+
+[project.urls]
+Homepage = "https://tabgecko.com"
+Documentation = "https://tabgecko.com/documentation/"
+Repository = "https://github.com/Sucukdeluxe/tabgecko-sdk"
+
+[tool.setuptools]
+py-modules = ["adbrowser"]
