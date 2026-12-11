@@ -40,8 +40,7 @@ function parseCsvLine(line) {
 }
 
 const lines = readFileSync(csvPath, 'utf8')
-  .split(/?
-/)
+  .split(/\r?\n/)
   .filter((l) => l.trim().length > 0);
 const headers = parseCsvLine(lines[0]).map((h) => h.toLowerCase());
 const rows = lines.slice(1).map((line) => {
