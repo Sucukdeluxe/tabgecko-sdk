@@ -5,7 +5,11 @@
     "moduleResolution": "Bundler",
     "strict": true,
     "skipLibCheck": true,
-    "noEmit": true
+    "outDir": "dist",
+    "declaration": true,
+    "noEmitOnError": true
   },
-  "include": ["adbrowser.ts"]
+  "include": [
+    "adbrowser.ts"
+  ]
 }
