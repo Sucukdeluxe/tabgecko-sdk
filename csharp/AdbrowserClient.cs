@@ -1,4 +1,4 @@
-// Automatisch erzeugt aus der OpenAPI-Datei der TabGecko Local API 0.7.12. Nicht von Hand ändern.
+// Automatisch erzeugt aus der OpenAPI-Datei der TabGecko Local API 0.7.14. Nicht von Hand ändern.
 #nullable enable
 using System;
 using System.Collections;
@@ -183,7 +183,7 @@ public sealed class AdbrowserClient : IDisposable
     public Task<JsonElement> GetAutomationProfilesPendingAsync(long? limit = null, long? offset = null, CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Get, $"/api/v1/automation/profiles/pending", Query(("limit", limit), ("offset", offset)), null, cancellationToken);
 
-    /// <summary>Unbenutzte RPA-Vorbereitungen mit Löschschutz in den Papierkorb verschieben (<c>POST /api/v1/automation/profiles/pending/discard</c>)</summary>
+    /// <summary>Unbenutzte RPA-Vorbereitungen in den Papierkorb verschieben (<c>POST /api/v1/automation/profiles/pending/discard</c>)</summary>
     public Task<JsonElement> PostAutomationProfilesPendingDiscardAsync(object body, CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Post, $"/api/v1/automation/profiles/pending/discard", null, body, cancellationToken);
 
@@ -1551,7 +1551,7 @@ public sealed class AdbrowserClient : IDisposable
     public Task<JsonElement> PostTrashBackupCoverageAsync(object body, CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Post, $"/api/v1/trash/backup-coverage", null, body, cancellationToken);
 
-    /// <summary>Papierkorb leeren; bestätigte Anzahl zählt alle löschbaren Profile unabhängig von Filtern. Geschützte Profile nur mit include_held=true. (<c>POST /api/v1/trash/empty</c>)</summary>
+    /// <summary>Papierkorb leeren; bestätigte Anzahl zählt alle löschbaren Profile unabhängig von Filtern. (<c>POST /api/v1/trash/empty</c>)</summary>
     public Task<JsonElement> PostTrashEmptyAsync(object body, CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Post, $"/api/v1/trash/empty", null, body, cancellationToken);
 
@@ -1566,10 +1566,6 @@ public sealed class AdbrowserClient : IDisposable
     /// <summary>Nach Prüfung der Systemzeit die angehaltene Endlöschung fortsetzen (<c>POST /api/v1/trash/resume-purge</c>)</summary>
     public Task<JsonElement> PostTrashResumePurgeAsync(CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Post, $"/api/v1/trash/resume-purge", null, null, cancellationToken);
-
-    /// <summary>Endlöschung aussetzen oder fortsetzen (<c>PATCH /api/v1/trash/{id}</c>)</summary>
-    public Task<JsonElement> PatchTrashIdAsync(string id, object body, CancellationToken cancellationToken = default) =>
-        SendAsync(HttpMethod.Patch, $"/api/v1/trash/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}", null, body, cancellationToken);
 
     /// <summary>Einen Eintrag endgültig löschen (<c>DELETE /api/v1/trash/{id}</c>)</summary>
     public Task<JsonElement> DeleteTrashIdAsync(string id, CancellationToken cancellationToken = default) =>

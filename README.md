@@ -1,6 +1,6 @@
 # TabGecko SDKs & OpenAPI Specification
 
-Official zero-dependency client SDKs (TypeScript, Python, C#), OpenAPI 3.x specification (**392 operations** across 321 paths, v0.7.12), and AdsPower migration guide for **[TabGecko](https://tabgecko.com)**.
+Official zero-dependency client SDKs (TypeScript, Python, C#), OpenAPI 3.x specification (**391 operations** across 321 paths, v0.7.14), and AdsPower migration guide for **[TabGecko](https://tabgecko.com)**.
 
 [Website](https://tabgecko.com) · [Documentation](https://tabgecko.com/documentation/) · [Releases (Windows & macOS)](https://github.com/Sucukdeluxe/tabgecko-releases) · [MCP Server & Bridge](https://github.com/Sucukdeluxe/tabgecko-mcp)
 
@@ -11,8 +11,8 @@ Official zero-dependency client SDKs (TypeScript, Python, C#), OpenAPI 3.x speci
 | [`typescript/adbrowser.ts`](./typescript/adbrowser.ts) | Typed TypeScript/JavaScript client (`AdbrowserClient`, `AdbrowserError`) | Node.js 18+ (zero dependencies) |
 | [`python/adbrowser.py`](./python/adbrowser.py) | Python client (`AdbrowserClient`, `AdbrowserError`) | Python 3.8+ (standard library only) |
 | [`csharp/AdbrowserClient.cs`](./csharp/AdbrowserClient.cs) | Async C# client (`AdbrowserClient`, `AdbrowserException`) | .NET 8+ (`System.Net.Http`, `System.Text.Json`) |
-| [`openapi/openapi.json`](./openapi/openapi.json) | Complete OpenAPI specification for TabGecko Local API v0.7.12 (392 operations) | Any OpenAPI 3.x generator / Swagger / Postman |
-| [`migration/adspower-migration.md`](./migration/adspower-migration.md) | AdsPower Compatibility API reference and migration guide | — |
+| [`openapi/openapi.json`](./openapi/openapi.json) | Complete OpenAPI specification for TabGecko Local API v0.7.14 (391 operations) | Any OpenAPI 3.x generator / Swagger / Postman |
+| [`migration/adspower-migration.md`](./migration/adspower-migration.md) | AdsPower Compatibility API reference and migration guide | - |
 | [`migration/migrate-adspower.mjs`](./migration/migrate-adspower.mjs) | Script to verify compatibility endpoints or migrate profile JSON exports to TabGecko | Node.js 18+ (zero dependencies) |
 
 ## Authentication & Base URL
@@ -101,6 +101,36 @@ await browser.close();
 await client.postProfilesIdStop(process.env.TABGECKO_PROFILE_ID!, {});
 ```
 
+## Python Package (`pip install tabgecko`)
+
+This repository includes a zero-dependency `pyproject.toml` package layout under `python/tabgecko/`:
+
+```python
+import os
+from tabgecko import TabGeckoClient
+
+client = TabGeckoClient(
+    token=os.environ["TABGECKO_API_TOKEN"],
+    base_url=os.environ.get("TABGECKO_API_URL", "http://127.0.0.1:47300"),
+)
+print(client.get_profiles(limit=10))
+```
+
+Install directly from GitHub today:
+
+```bash
+pip install "git+https://github.com/Sucukdeluxe/tabgecko-sdk.git"
+```
+
+## Starter Examples
+
+| Example | Description |
+| --- | --- |
+| [`examples/playwright-multi-profile/`](./examples/playwright-multi-profile/) | Launch multiple isolated Chromium profiles and attach Playwright over CDP |
+| [`examples/puppeteer-proxy-rotation/`](./examples/puppeteer-proxy-rotation/) | Rotate saved TabGecko proxies across a profile using `puppeteer-core` |
+| [`examples/claude-mcp-automation/`](./examples/claude-mcp-automation/) | Connect Claude Desktop, Claude Code, or Remote MCP to 364 TabGecko MCP tools |
+| [`examples/adspower-csv-import/`](./examples/adspower-csv-import/) | Import AdsPower CSV profile exports into TabGecko via Local API with `--dry-run` |
+
 ## Error Handling & Request Correlation
 
 All three SDKs raise structured errors (`AdbrowserError` in TypeScript/Python, `AdbrowserException` in C#) preserving:
@@ -112,7 +142,7 @@ All three SDKs raise structured errors (`AdbrowserError` in TypeScript/Python, `
 
 ## OpenAPI Specification
 
-[`openapi/openapi.json`](./openapi/openapi.json) documents all **392 operations** across 321 paths in TabGecko Local API v0.7.12, including `x-required-scopes` route-level scope metadata. When connected to a running TabGecko instance, the authoritative schema for that installed version is always served at `GET /openapi.json`.
+[`openapi/openapi.json`](./openapi/openapi.json) documents all **391 operations** across 321 paths in TabGecko Local API v0.7.14, including `x-required-scopes` route-level scope metadata. When connected to a running TabGecko instance, the authoritative schema for that installed version is always served at `GET /openapi.json`.
 
 ## Migrating from AdsPower
 
@@ -120,8 +150,8 @@ TabGecko ships with a built-in AdsPower-compatible API mode (default port `50325
 
 ## Plans & Free Trial
 
-- **Free**: €0/month (no payment method required) — 10 profiles, 500 launches/day, 3 team members, 60 API/MCP requests/min.
-- **Premium**: €9.99/month — 25,000 profiles, 5,000 launches/day, 20 team members, 1,800 API/MCP requests/min, RPA, Cloud Sync, Synchronizer.
+- **Free**: 0€/month (no payment method required) - 10 profiles, 500 launches/day, 3 team members, 60 API/MCP requests/min.
+- **Premium**: 9.99€/month - 25,000 profiles, 5,000 launches/day, 20 team members, 1,800 API/MCP requests/min, RPA, Cloud Sync, Synchronizer.
 - **1 Month Premium Free**: Redeem gift code `TABGECKO10` under **Subscription** after creating a Free account at [tabgecko.com](https://tabgecko.com) (valid until December 31, 2026).
 
 ## License

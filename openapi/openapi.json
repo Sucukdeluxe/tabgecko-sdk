@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "TabGecko Local API",
-    "version": "0.7.12",
+    "version": "0.7.14",
     "description": "x-required-scopes lists the fixed route-level scopes (all required, subject to admin/session privileges). An empty list does not imply public access; security determines authentication. Action- and resource-dependent checks can require additional permissions, including RPA execution, secrets, cookies and transfers."
   },
   "components": {
@@ -12792,7 +12792,7 @@
     },
     "/api/v1/automation/profiles/pending/discard": {
       "post": {
-        "summary": "Unbenutzte RPA-Vorbereitungen mit Löschschutz in den Papierkorb verschieben",
+        "summary": "Unbenutzte RPA-Vorbereitungen in den Papierkorb verschieben",
         "tags": [
           "Automation"
         ],
@@ -76562,6 +76562,9 @@
                           "account_count": {
                             "type": "integer"
                           },
+                          "automatic_name": {
+                            "type": "boolean"
+                          },
                           "browser_defaults": {
                             "type": "object",
                             "properties": {
@@ -76906,11 +76909,11 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": [
-                  "name"
-                ],
                 "properties": {
                   "accounts_enabled": {
+                    "type": "boolean"
+                  },
+                  "automatic_name": {
                     "type": "boolean"
                   },
                   "browser_defaults": {
@@ -77183,7 +77186,6 @@
                   },
                   "name": {
                     "type": "string",
-                    "minLength": 1,
                     "maxLength": 100
                   },
                   "remark": {
@@ -77316,6 +77318,9 @@
                     },
                     "account_count": {
                       "type": "integer"
+                    },
+                    "automatic_name": {
+                      "type": "boolean"
                     },
                     "browser_defaults": {
                       "type": "object",
@@ -77723,6 +77728,9 @@
                           "account_count": {
                             "type": "integer"
                           },
+                          "automatic_name": {
+                            "type": "boolean"
+                          },
                           "browser_defaults": {
                             "type": "object",
                             "properties": {
@@ -78109,6 +78117,9 @@
                     "account_count": {
                       "type": "integer"
                     },
+                    "automatic_name": {
+                      "type": "boolean"
+                    },
                     "browser_defaults": {
                       "type": "object",
                       "properties": {
@@ -78452,6 +78463,9 @@
                 "type": "object",
                 "properties": {
                   "accounts_enabled": {
+                    "type": "boolean"
+                  },
+                  "automatic_name": {
                     "type": "boolean"
                   },
                   "browser_defaults": {
@@ -78867,6 +78881,9 @@
                     },
                     "account_count": {
                       "type": "integer"
+                    },
+                    "automatic_name": {
+                      "type": "boolean"
                     },
                     "browser_defaults": {
                       "type": "object",
@@ -82423,7 +82440,6 @@
                           "deleted_by",
                           "delete_source",
                           "purge_after",
-                          "purge_hold",
                           "size_bytes",
                           "state",
                           "remaining_ms",
@@ -82559,9 +82575,6 @@
                               "integer"
                             ]
                           },
-                          "purge_hold": {
-                            "type": "boolean"
-                          },
                           "size_bytes": {
                             "type": [
                               "null",
@@ -82600,7 +82613,6 @@
                       "required": [
                         "total",
                         "eligible",
-                        "held",
                         "processing"
                       ],
                       "properties": {
@@ -82608,9 +82620,6 @@
                           "type": "integer"
                         },
                         "eligible": {
-                          "type": "integer"
-                        },
-                        "held": {
                           "type": "integer"
                         },
                         "processing": {
@@ -82820,8 +82829,7 @@
                   {
                     "type": "object",
                     "required": [
-                      "empty_trash",
-                      "include_held"
+                      "empty_trash"
                     ],
                     "properties": {
                       "empty_trash": {
@@ -82829,9 +82837,6 @@
                         "enum": [
                           true
                         ]
-                      },
-                      "include_held": {
-                        "type": "boolean"
                       }
                     },
                     "additionalProperties": false
@@ -83069,255 +83074,11 @@
             }
           }
         }
-      },
-      "patch": {
-        "summary": "Endlöschung aussetzen oder fortsetzen",
-        "tags": [
-          "Papierkorb"
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "required": [
-                  "purge_hold"
-                ],
-                "properties": {
-                  "purge_hold": {
-                    "type": "boolean"
-                  }
-                },
-                "additionalProperties": false
-              }
-            }
-          }
-        },
-        "parameters": [
-          {
-            "schema": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 64
-            },
-            "in": "path",
-            "name": "id",
-            "required": true
-          }
-        ],
-        "x-required-scopes": [
-          "trash:manage"
-        ],
-        "responses": {
-          "200": {
-            "description": "Default Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "id",
-                    "no",
-                    "name",
-                    "folder_key",
-                    "engine",
-                    "engine_version",
-                    "os",
-                    "display_no",
-                    "notes",
-                    "created_at",
-                    "proxy",
-                    "origin_group",
-                    "tags",
-                    "deleted_at",
-                    "deleted_by",
-                    "delete_source",
-                    "purge_after",
-                    "purge_hold",
-                    "size_bytes",
-                    "state",
-                    "remaining_ms",
-                    "proxy_in_trash",
-                    "purge_error"
-                  ],
-                  "properties": {
-                    "id": {
-                      "type": "string"
-                    },
-                    "no": {
-                      "type": "integer"
-                    },
-                    "name": {
-                      "type": "string"
-                    },
-                    "folder_key": {
-                      "type": "string"
-                    },
-                    "engine": {
-                      "type": "string"
-                    },
-                    "engine_version": {
-                      "type": [
-                        "null",
-                        "string"
-                      ]
-                    },
-                    "os": {
-                      "type": [
-                        "null",
-                        "string"
-                      ]
-                    },
-                    "display_no": {
-                      "type": [
-                        "null",
-                        "integer"
-                      ]
-                    },
-                    "automatic_name": {
-                      "type": "boolean"
-                    },
-                    "notes": {
-                      "type": [
-                        "null",
-                        "string"
-                      ]
-                    },
-                    "created_at": {
-                      "type": [
-                        "null",
-                        "integer"
-                      ]
-                    },
-                    "proxy": {
-                      "type": "object",
-                      "required": [
-                        "mode",
-                        "address",
-                        "exit_ip",
-                        "country"
-                      ],
-                      "properties": {
-                        "mode": {
-                          "type": "string"
-                        },
-                        "address": {
-                          "type": [
-                            "null",
-                            "string"
-                          ]
-                        },
-                        "exit_ip": {
-                          "type": [
-                            "null",
-                            "string"
-                          ]
-                        },
-                        "country": {
-                          "type": [
-                            "null",
-                            "string"
-                          ]
-                        }
-                      }
-                    },
-                    "origin_group": {
-                      "type": "object",
-                      "required": [
-                        "id",
-                        "name"
-                      ],
-                      "properties": {
-                        "id": {
-                          "type": [
-                            "null",
-                            "string"
-                          ]
-                        },
-                        "name": {
-                          "type": [
-                            "null",
-                            "string"
-                          ]
-                        }
-                      }
-                    },
-                    "tags": {
-                      "type": "array",
-                      "items": {
-                        "type": "string"
-                      }
-                    },
-                    "deleted_at": {
-                      "type": "integer"
-                    },
-                    "deleted_by": {
-                      "type": [
-                        "null",
-                        "string"
-                      ]
-                    },
-                    "delete_source": {
-                      "type": [
-                        "null",
-                        "string"
-                      ]
-                    },
-                    "purge_after": {
-                      "type": [
-                        "null",
-                        "integer"
-                      ]
-                    },
-                    "purge_hold": {
-                      "type": "boolean"
-                    },
-                    "size_bytes": {
-                      "type": [
-                        "null",
-                        "integer"
-                      ]
-                    },
-                    "state": {
-                      "type": "string"
-                    },
-                    "remaining_ms": {
-                      "type": [
-                        "null",
-                        "integer"
-                      ]
-                    },
-                    "proxy_in_trash": {
-                      "type": "boolean"
-                    },
-                    "purge_error": {
-                      "type": [
-                        "null",
-                        "string"
-                      ]
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "HTTP error envelope. The status and error.code identify the failure.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        }
       }
     },
     "/api/v1/trash/empty": {
       "post": {
-        "summary": "Papierkorb leeren; bestätigte Anzahl zählt alle löschbaren Profile unabhängig von Filtern. Geschützte Profile nur mit include_held=true.",
+        "summary": "Papierkorb leeren; bestätigte Anzahl zählt alle löschbaren Profile unabhängig von Filtern.",
         "tags": [
           "Papierkorb"
         ],
@@ -83334,9 +83095,6 @@
                   "confirm_count": {
                     "type": "integer",
                     "minimum": 0
-                  },
-                  "include_held": {
-                    "type": "boolean"
                   }
                 },
                 "additionalProperties": false
@@ -83419,7 +83177,6 @@
                       "required": [
                         "total",
                         "eligible",
-                        "held",
                         "processing"
                       ],
                       "properties": {
@@ -83427,9 +83184,6 @@
                           "type": "integer"
                         },
                         "eligible": {
-                          "type": "integer"
-                        },
-                        "held": {
                           "type": "integer"
                         },
                         "processing": {

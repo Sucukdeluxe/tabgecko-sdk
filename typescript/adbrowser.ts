@@ -1,4 +1,4 @@
-// Automatisch erzeugt aus der OpenAPI-Datei der TabGecko Local API 0.7.12. Nicht von Hand ändern.
+// Automatisch erzeugt aus der OpenAPI-Datei der TabGecko Local API 0.7.14. Nicht von Hand ändern.
 
 export interface AdbrowserClientOptions {
   token: string;
@@ -438,7 +438,7 @@ export class AdbrowserClient {
   }
 
   /**
-   * Unbenutzte RPA-Vorbereitungen mit Löschschutz in den Papierkorb verschieben
+   * Unbenutzte RPA-Vorbereitungen in den Papierkorb verschieben
    *
    * `POST /api/v1/automation/profiles/pending/discard`
    */
@@ -6391,6 +6391,7 @@ export class AdbrowserClient {
       items: ({
         accounts_enabled: boolean;
         account_count: number;
+        automatic_name?: boolean;
         browser_defaults: {
           browser_options?: {
             block_images?: boolean;
@@ -6458,6 +6459,7 @@ export class AdbrowserClient {
    */
   postGroups(body: {
       accounts_enabled?: boolean;
+      automatic_name?: boolean;
       browser_defaults?: {
         browser_options?: {
           block_images?: boolean;
@@ -6501,7 +6503,7 @@ export class AdbrowserClient {
           folder: string | null;
         })[];
       };
-      name: string;
+      name?: string;
       remark?: string | null;
       color?: "darkBlue" | "blue" | "purple" | "red" | "yellow" | "orange" | "green" | "lightGreen" | string | null;
       sort_order?: number;
@@ -6511,6 +6513,7 @@ export class AdbrowserClient {
     }): Promise<{
       accounts_enabled: boolean;
       account_count: number;
+      automatic_name?: boolean;
       browser_defaults: {
         browser_options?: {
           block_images?: boolean;
@@ -6581,6 +6584,7 @@ export class AdbrowserClient {
       items: ({
         accounts_enabled: boolean;
         account_count: number;
+        automatic_name?: boolean;
         browser_defaults: {
           browser_options?: {
             block_images?: boolean;
@@ -6649,6 +6653,7 @@ export class AdbrowserClient {
   getGroupsId(id: string): Promise<{
       accounts_enabled: boolean;
       account_count: number;
+      automatic_name?: boolean;
       browser_defaults: {
         browser_options?: {
           block_images?: boolean;
@@ -6715,6 +6720,7 @@ export class AdbrowserClient {
    */
   patchGroupsId(id: string, body: {
       accounts_enabled?: boolean;
+      automatic_name?: boolean;
       browser_defaults?: {
         browser_options?: {
           block_images?: boolean;
@@ -6768,6 +6774,7 @@ export class AdbrowserClient {
     }): Promise<{
       accounts_enabled: boolean;
       account_count: number;
+      automatic_name?: boolean;
       browser_defaults: {
         browser_options?: {
           block_images?: boolean;
@@ -14649,7 +14656,6 @@ export class AdbrowserClient {
         deleted_by: null | string;
         delete_source: null | string;
         purge_after: null | number;
-        purge_hold: boolean;
         size_bytes: null | number;
         state: string;
         remaining_ms: null | number;
@@ -14661,7 +14667,6 @@ export class AdbrowserClient {
       summary: {
         total: number;
         eligible: number;
-        held: number;
         processing: number;
       };
       quota_sync: {
@@ -14684,7 +14689,6 @@ export class AdbrowserClient {
       profile_ids: string[];
     } | {
       empty_trash: true;
-      include_held: boolean;
     }): Promise<{
       db_backups: number;
       full_backups: number;
@@ -14700,13 +14704,12 @@ export class AdbrowserClient {
   }
 
   /**
-   * Papierkorb leeren; bestätigte Anzahl zählt alle löschbaren Profile unabhängig von Filtern. Geschützte Profile nur mit include_held=true.
+   * Papierkorb leeren; bestätigte Anzahl zählt alle löschbaren Profile unabhängig von Filtern.
    *
    * `POST /api/v1/trash/empty`
    */
   postTrashEmpty(body: {
       confirm_count: number;
-      include_held?: boolean;
     }): Promise<{
       results: ({
         index: number;
@@ -14724,7 +14727,6 @@ export class AdbrowserClient {
       remaining: {
         total: number;
         eligible: number;
-        held: number;
         processing: number;
       };
     }> {
@@ -14795,50 +14797,6 @@ export class AdbrowserClient {
       next_purge_run_at: null | number;
     }> {
     return this.request('POST', `/api/v1/trash/resume-purge`, undefined, undefined);
-  }
-
-  /**
-   * Endlöschung aussetzen oder fortsetzen
-   *
-   * `PATCH /api/v1/trash/{id}`
-   */
-  patchTrashId(id: string, body: {
-      purge_hold: boolean;
-    }): Promise<{
-      id: string;
-      no: number;
-      name: string;
-      folder_key: string;
-      engine: string;
-      engine_version: null | string;
-      os: null | string;
-      display_no: null | number;
-      automatic_name?: boolean;
-      notes: null | string;
-      created_at: null | number;
-      proxy: {
-        mode: string;
-        address: null | string;
-        exit_ip: null | string;
-        country: null | string;
-      };
-      origin_group: {
-        id: null | string;
-        name: null | string;
-      };
-      tags: string[];
-      deleted_at: number;
-      deleted_by: null | string;
-      delete_source: null | string;
-      purge_after: null | number;
-      purge_hold: boolean;
-      size_bytes: null | number;
-      state: string;
-      remaining_ms: null | number;
-      proxy_in_trash: boolean;
-      purge_error: null | string;
-    }> {
-    return this.request('PATCH', `/api/v1/trash/${encodeURIComponent(String(id))}`, undefined, body);
   }
 
   /**

@@ -1,4 +1,4 @@
-# Automatisch erzeugt aus der OpenAPI-Datei der TabGecko Local API 0.7.12. Nicht von Hand ändern.
+# Automatisch erzeugt aus der OpenAPI-Datei der TabGecko Local API 0.7.14. Nicht von Hand ändern.
 """Python-Client für die TabGecko Local API (nur Standardbibliothek)."""
 
 import json
@@ -180,7 +180,7 @@ class AdbrowserClient:
         return self._request("GET", "/api/v1/automation/profiles/pending", {"limit": limit, "offset": offset}, None)
 
     def post_automation_profiles_pending_discard(self, body):
-        """Unbenutzte RPA-Vorbereitungen mit Löschschutz in den Papierkorb verschieben
+        """Unbenutzte RPA-Vorbereitungen in den Papierkorb verschieben
 
         POST /api/v1/automation/profiles/pending/discard"""
         return self._request("POST", "/api/v1/automation/profiles/pending/discard", None, body)
@@ -2232,7 +2232,7 @@ class AdbrowserClient:
         return self._request("POST", "/api/v1/trash/backup-coverage", None, body)
 
     def post_trash_empty(self, body):
-        """Papierkorb leeren; bestätigte Anzahl zählt alle löschbaren Profile unabhängig von Filtern. Geschützte Profile nur mit include_held=true.
+        """Papierkorb leeren; bestätigte Anzahl zählt alle löschbaren Profile unabhängig von Filtern.
 
         POST /api/v1/trash/empty"""
         return self._request("POST", "/api/v1/trash/empty", None, body)
@@ -2254,12 +2254,6 @@ class AdbrowserClient:
 
         POST /api/v1/trash/resume-purge"""
         return self._request("POST", "/api/v1/trash/resume-purge", None, None)
-
-    def patch_trash_id(self, id, body):
-        """Endlöschung aussetzen oder fortsetzen
-
-        PATCH /api/v1/trash/{id}"""
-        return self._request("PATCH", "/api/v1/trash/" + _q(id), None, body)
 
     def delete_trash_id(self, id):
         """Einen Eintrag endgültig löschen
