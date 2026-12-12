@@ -1,4 +1,4 @@
-// Automatisch erzeugt aus der OpenAPI-Datei der TabGecko Local API 0.7.15. Nicht von Hand ändern.
+// Automatisch erzeugt aus der OpenAPI-Datei der TabGecko Local API 0.7.16. Nicht von Hand ändern.
 #nullable enable
 using System;
 using System.Collections;
@@ -1260,8 +1260,8 @@ public sealed class AdbrowserClient : IDisposable
         SendAsync(HttpMethod.Delete, $"/api/v1/tags/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}", null, null, cancellationToken);
 
     /// <summary>Team- und Synchronisierungsstatus (<c>GET /api/v1/team</c>)</summary>
-    public Task<JsonElement> GetTeamAsync(CancellationToken cancellationToken = default) =>
-        SendAsync(HttpMethod.Get, $"/api/v1/team", null, null, cancellationToken);
+    public Task<JsonElement> GetTeamAsync(string? profileIds = null, string? compact = null, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Get, $"/api/v1/team", Query(("profile_ids", profileIds), ("compact", compact)), null, cancellationToken);
 
     /// <summary>Automatischen vollständigen Profilabgleich für dieses Konto einstellen (<c>PUT /api/v1/team/automatic-profile-sync</c>)</summary>
     public Task<JsonElement> PutTeamAutomaticProfileSyncAsync(object body, CancellationToken cancellationToken = default) =>

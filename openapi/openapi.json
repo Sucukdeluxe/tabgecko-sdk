@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "TabGecko Local API",
-    "version": "0.7.15",
+    "version": "0.7.16",
     "description": "x-required-scopes lists the fixed route-level scopes (all required, subject to admin/session privileges). An empty list does not imply public access; security determines authentication. Action- and resource-dependent checks can require additional permissions, including RPA execution, secrets, cookies and transfers."
   },
   "components": {
@@ -54142,7 +54142,9 @@
                         "last_synced",
                         "error",
                         "download_total",
-                        "download_completed"
+                        "download_completed",
+                        "initial_sync_pending",
+                        "groups_synced"
                       ],
                       "properties": {
                         "running": {
@@ -54157,11 +54159,23 @@
                             "null"
                           ]
                         },
+                        "awaiting_device_keys": {
+                          "type": "boolean"
+                        },
                         "download_total": {
                           "type": "integer"
                         },
                         "download_completed": {
                           "type": "integer"
+                        },
+                        "initial_sync_pending": {
+                          "type": "boolean"
+                        },
+                        "groups_synced": {
+                          "type": "boolean"
+                        },
+                        "metadata_hydrated": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -54267,6 +54281,9 @@
                           "dirty": {
                             "type": "boolean"
                           },
+                          "archive_pending": {
+                            "type": "boolean"
+                          },
                           "auto_blocked": {
                             "type": "boolean"
                           },
@@ -54293,6 +54310,12 @@
                           }
                         }
                       }
+                    },
+                    "links_total": {
+                      "type": "integer"
+                    },
+                    "archive_pending_count": {
+                      "type": "integer"
                     },
                     "group_sync": {
                       "type": "array",
@@ -58840,6 +58863,41 @@
         "tags": [
           "Team"
         ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 32768
+            },
+            "in": "query",
+            "name": "profile_ids",
+            "required": false
+          },
+          {
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "1"
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "true"
+                  ]
+                },
+                {
+                  "type": "boolean"
+                }
+              ]
+            },
+            "in": "query",
+            "name": "compact",
+            "required": false
+          }
+        ],
         "x-required-scopes": [
           "admin"
         ],
@@ -58885,7 +58943,9 @@
                         "last_synced",
                         "error",
                         "download_total",
-                        "download_completed"
+                        "download_completed",
+                        "initial_sync_pending",
+                        "groups_synced"
                       ],
                       "properties": {
                         "running": {
@@ -58900,11 +58960,23 @@
                             "null"
                           ]
                         },
+                        "awaiting_device_keys": {
+                          "type": "boolean"
+                        },
                         "download_total": {
                           "type": "integer"
                         },
                         "download_completed": {
                           "type": "integer"
+                        },
+                        "initial_sync_pending": {
+                          "type": "boolean"
+                        },
+                        "groups_synced": {
+                          "type": "boolean"
+                        },
+                        "metadata_hydrated": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -59010,6 +59082,9 @@
                           "dirty": {
                             "type": "boolean"
                           },
+                          "archive_pending": {
+                            "type": "boolean"
+                          },
                           "auto_blocked": {
                             "type": "boolean"
                           },
@@ -59036,6 +59111,12 @@
                           }
                         }
                       }
+                    },
+                    "links_total": {
+                      "type": "integer"
+                    },
+                    "archive_pending_count": {
+                      "type": "integer"
                     },
                     "group_sync": {
                       "type": "array",
@@ -60518,7 +60599,9 @@
                         "last_synced",
                         "error",
                         "download_total",
-                        "download_completed"
+                        "download_completed",
+                        "initial_sync_pending",
+                        "groups_synced"
                       ],
                       "properties": {
                         "running": {
@@ -60533,11 +60616,23 @@
                             "null"
                           ]
                         },
+                        "awaiting_device_keys": {
+                          "type": "boolean"
+                        },
                         "download_total": {
                           "type": "integer"
                         },
                         "download_completed": {
                           "type": "integer"
+                        },
+                        "initial_sync_pending": {
+                          "type": "boolean"
+                        },
+                        "groups_synced": {
+                          "type": "boolean"
+                        },
+                        "metadata_hydrated": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -60643,6 +60738,9 @@
                           "dirty": {
                             "type": "boolean"
                           },
+                          "archive_pending": {
+                            "type": "boolean"
+                          },
                           "auto_blocked": {
                             "type": "boolean"
                           },
@@ -60669,6 +60767,12 @@
                           }
                         }
                       }
+                    },
+                    "links_total": {
+                      "type": "integer"
+                    },
+                    "archive_pending_count": {
+                      "type": "integer"
                     },
                     "group_sync": {
                       "type": "array",
@@ -61064,7 +61168,9 @@
                         "last_synced",
                         "error",
                         "download_total",
-                        "download_completed"
+                        "download_completed",
+                        "initial_sync_pending",
+                        "groups_synced"
                       ],
                       "properties": {
                         "running": {
@@ -61079,11 +61185,23 @@
                             "null"
                           ]
                         },
+                        "awaiting_device_keys": {
+                          "type": "boolean"
+                        },
                         "download_total": {
                           "type": "integer"
                         },
                         "download_completed": {
                           "type": "integer"
+                        },
+                        "initial_sync_pending": {
+                          "type": "boolean"
+                        },
+                        "groups_synced": {
+                          "type": "boolean"
+                        },
+                        "metadata_hydrated": {
+                          "type": "boolean"
                         }
                       }
                     },
@@ -61189,6 +61307,9 @@
                           "dirty": {
                             "type": "boolean"
                           },
+                          "archive_pending": {
+                            "type": "boolean"
+                          },
                           "auto_blocked": {
                             "type": "boolean"
                           },
@@ -61215,6 +61336,12 @@
                           }
                         }
                       }
+                    },
+                    "links_total": {
+                      "type": "integer"
+                    },
+                    "archive_pending_count": {
+                      "type": "integer"
                     },
                     "group_sync": {
                       "type": "array",
@@ -92005,6 +92132,22 @@
                           "engine": {
                             "type": "string"
                           },
+                          "channel": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "stable"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "beta"
+                                ]
+                              }
+                            ]
+                          },
                           "version": {
                             "type": "string"
                           },
@@ -92188,6 +92331,22 @@
                     "engine": {
                       "type": "string"
                     },
+                    "channel": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "stable"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "beta"
+                          ]
+                        }
+                      ]
+                    },
                     "version": {
                       "type": "string"
                     },
@@ -92306,6 +92465,22 @@
                     },
                     "engine": {
                       "type": "string"
+                    },
+                    "channel": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "stable"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "beta"
+                          ]
+                        }
+                      ]
                     },
                     "version": {
                       "type": "string"
@@ -92865,6 +93040,7 @@
                     "stage",
                     "downloaded",
                     "total",
+                    "catalog",
                     "available"
                   ],
                   "properties": {
@@ -92979,12 +93155,52 @@
                     "total": {
                       "type": "number"
                     },
+                    "catalog": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "engine",
+                          "channel",
+                          "version",
+                          "platform"
+                        ],
+                        "properties": {
+                          "engine": {
+                            "type": "string"
+                          },
+                          "channel": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "stable"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "beta"
+                                ]
+                              }
+                            ]
+                          },
+                          "version": {
+                            "type": "string"
+                          },
+                          "platform": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    },
                     "available": {
                       "type": "array",
                       "items": {
                         "type": "object",
                         "required": [
                           "engine",
+                          "channel",
                           "version",
                           "revision",
                           "platform",
@@ -93000,6 +93216,22 @@
                         "properties": {
                           "engine": {
                             "type": "string"
+                          },
+                          "channel": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "stable"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "beta"
+                                ]
+                              }
+                            ]
                           },
                           "version": {
                             "type": "string"
@@ -93226,6 +93458,7 @@
                     "stage",
                     "downloaded",
                     "total",
+                    "catalog",
                     "available"
                   ],
                   "properties": {
@@ -93340,12 +93573,52 @@
                     "total": {
                       "type": "number"
                     },
+                    "catalog": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "engine",
+                          "channel",
+                          "version",
+                          "platform"
+                        ],
+                        "properties": {
+                          "engine": {
+                            "type": "string"
+                          },
+                          "channel": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "stable"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "beta"
+                                ]
+                              }
+                            ]
+                          },
+                          "version": {
+                            "type": "string"
+                          },
+                          "platform": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    },
                     "available": {
                       "type": "array",
                       "items": {
                         "type": "object",
                         "required": [
                           "engine",
+                          "channel",
                           "version",
                           "revision",
                           "platform",
@@ -93361,6 +93634,22 @@
                         "properties": {
                           "engine": {
                             "type": "string"
+                          },
+                          "channel": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "stable"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "beta"
+                                ]
+                              }
+                            ]
                           },
                           "version": {
                             "type": "string"
@@ -93467,6 +93756,7 @@
                     "stage",
                     "downloaded",
                     "total",
+                    "catalog",
                     "available"
                   ],
                   "properties": {
@@ -93581,12 +93871,52 @@
                     "total": {
                       "type": "number"
                     },
+                    "catalog": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "engine",
+                          "channel",
+                          "version",
+                          "platform"
+                        ],
+                        "properties": {
+                          "engine": {
+                            "type": "string"
+                          },
+                          "channel": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "stable"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "beta"
+                                ]
+                              }
+                            ]
+                          },
+                          "version": {
+                            "type": "string"
+                          },
+                          "platform": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    },
                     "available": {
                       "type": "array",
                       "items": {
                         "type": "object",
                         "required": [
                           "engine",
+                          "channel",
                           "version",
                           "revision",
                           "platform",
@@ -93602,6 +93932,22 @@
                         "properties": {
                           "engine": {
                             "type": "string"
+                          },
+                          "channel": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "stable"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "beta"
+                                ]
+                              }
+                            ]
                           },
                           "version": {
                             "type": "string"
@@ -93688,6 +94034,7 @@
                     "stage",
                     "downloaded",
                     "total",
+                    "catalog",
                     "available"
                   ],
                   "properties": {
@@ -93802,12 +94149,52 @@
                     "total": {
                       "type": "number"
                     },
+                    "catalog": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "engine",
+                          "channel",
+                          "version",
+                          "platform"
+                        ],
+                        "properties": {
+                          "engine": {
+                            "type": "string"
+                          },
+                          "channel": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "stable"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "beta"
+                                ]
+                              }
+                            ]
+                          },
+                          "version": {
+                            "type": "string"
+                          },
+                          "platform": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    },
                     "available": {
                       "type": "array",
                       "items": {
                         "type": "object",
                         "required": [
                           "engine",
+                          "channel",
                           "version",
                           "revision",
                           "platform",
@@ -93823,6 +94210,22 @@
                         "properties": {
                           "engine": {
                             "type": "string"
+                          },
+                          "channel": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "stable"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "beta"
+                                ]
+                              }
+                            ]
                           },
                           "version": {
                             "type": "string"
@@ -93955,6 +94358,22 @@
                     },
                     "engine": {
                       "type": "string"
+                    },
+                    "channel": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "stable"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "beta"
+                          ]
+                        }
+                      ]
                     },
                     "version": {
                       "type": "string"

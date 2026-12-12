@@ -1,4 +1,4 @@
-// Automatisch erzeugt aus der OpenAPI-Datei der TabGecko Local API 0.7.15. Nicht von Hand ändern.
+// Automatisch erzeugt aus der OpenAPI-Datei der TabGecko Local API 0.7.16. Nicht von Hand ändern.
 
 export interface AdbrowserClientOptions {
   token: string;
@@ -7068,6 +7068,7 @@ export class AdbrowserClient {
       items: ({
         id: string;
         engine: string;
+        channel?: "stable" | "beta";
         version: string;
         revision: string;
         build: string;
@@ -7105,6 +7106,7 @@ export class AdbrowserClient {
     }): Promise<{
       id: string;
       engine: string;
+      channel?: "stable" | "beta";
       version: string;
       revision: string;
       build: string;
@@ -7131,6 +7133,7 @@ export class AdbrowserClient {
     }): Promise<{
       id: string;
       engine: string;
+      channel?: "stable" | "beta";
       version: string;
       revision: string;
       build: string;
@@ -7174,8 +7177,15 @@ export class AdbrowserClient {
       stage: string;
       downloaded: number;
       total: number;
+      catalog: ({
+        engine: string;
+        channel: "stable" | "beta";
+        version: string;
+        platform: string;
+      })[];
       available: ({
         engine: string;
+        channel: "stable" | "beta";
         version: string;
         revision: string;
         platform: string;
@@ -7220,8 +7230,15 @@ export class AdbrowserClient {
       stage: string;
       downloaded: number;
       total: number;
+      catalog: ({
+        engine: string;
+        channel: "stable" | "beta";
+        version: string;
+        platform: string;
+      })[];
       available: ({
         engine: string;
+        channel: "stable" | "beta";
         version: string;
         revision: string;
         platform: string;
@@ -7266,8 +7283,15 @@ export class AdbrowserClient {
       stage: string;
       downloaded: number;
       total: number;
+      catalog: ({
+        engine: string;
+        channel: "stable" | "beta";
+        version: string;
+        platform: string;
+      })[];
       available: ({
         engine: string;
+        channel: "stable" | "beta";
         version: string;
         revision: string;
         platform: string;
@@ -7295,6 +7319,7 @@ export class AdbrowserClient {
     }): Promise<{
       id: string;
       engine: string;
+      channel?: "stable" | "beta";
       version: string;
       revision: string;
       build: string;
@@ -7365,8 +7390,15 @@ export class AdbrowserClient {
       stage: string;
       downloaded: number;
       total: number;
+      catalog: ({
+        engine: string;
+        channel: "stable" | "beta";
+        version: string;
+        platform: string;
+      })[];
       available: ({
         engine: string;
+        channel: "stable" | "beta";
         version: string;
         revision: string;
         platform: string;
@@ -12461,7 +12493,10 @@ export class AdbrowserClient {
    *
    * `GET /api/v1/team`
    */
-  getTeam(): Promise<{
+  getTeam(query?: {
+      profile_ids?: string;
+      compact?: "1" | "true" | boolean;
+    }): Promise<{
       connected: boolean;
       local_connection: boolean;
       cloud_team_id: string | null;
@@ -12469,8 +12504,12 @@ export class AdbrowserClient {
         running: boolean;
         last_synced: number;
         error: string | null;
+        awaiting_device_keys?: boolean;
         download_total: number;
         download_completed: number;
+        initial_sync_pending: boolean;
+        groups_synced: boolean;
+        metadata_hydrated?: boolean;
       };
       key_sync: {
         running: boolean;
@@ -12490,6 +12529,7 @@ export class AdbrowserClient {
         notice?: string | null;
         scope?: "profile" | "cookies" | "browser";
         dirty?: boolean;
+        archive_pending?: boolean;
         auto_blocked?: boolean;
         auto_sync?: boolean;
         selection_pending?: boolean;
@@ -12498,6 +12538,8 @@ export class AdbrowserClient {
         synced_seq?: number;
         synced_stamp?: string;
       })[];
+      links_total?: number;
+      archive_pending_count?: number;
       group_sync: ({
         group_id: string;
         remote_group_id: string;
@@ -12542,7 +12584,7 @@ export class AdbrowserClient {
         updated_at: number;
       })[];
     }> {
-    return this.request('GET', `/api/v1/team`, undefined, undefined);
+    return this.request('GET', `/api/v1/team`, query, undefined);
   }
 
   /**
@@ -12569,8 +12611,12 @@ export class AdbrowserClient {
         running: boolean;
         last_synced: number;
         error: string | null;
+        awaiting_device_keys?: boolean;
         download_total: number;
         download_completed: number;
+        initial_sync_pending: boolean;
+        groups_synced: boolean;
+        metadata_hydrated?: boolean;
       };
       key_sync: {
         running: boolean;
@@ -12590,6 +12636,7 @@ export class AdbrowserClient {
         notice?: string | null;
         scope?: "profile" | "cookies" | "browser";
         dirty?: boolean;
+        archive_pending?: boolean;
         auto_blocked?: boolean;
         auto_sync?: boolean;
         selection_pending?: boolean;
@@ -12598,6 +12645,8 @@ export class AdbrowserClient {
         synced_seq?: number;
         synced_stamp?: string;
       })[];
+      links_total?: number;
+      archive_pending_count?: number;
       group_sync: ({
         group_id: string;
         remote_group_id: string;
@@ -13126,8 +13175,12 @@ export class AdbrowserClient {
         running: boolean;
         last_synced: number;
         error: string | null;
+        awaiting_device_keys?: boolean;
         download_total: number;
         download_completed: number;
+        initial_sync_pending: boolean;
+        groups_synced: boolean;
+        metadata_hydrated?: boolean;
       };
       key_sync: {
         running: boolean;
@@ -13147,6 +13200,7 @@ export class AdbrowserClient {
         notice?: string | null;
         scope?: "profile" | "cookies" | "browser";
         dirty?: boolean;
+        archive_pending?: boolean;
         auto_blocked?: boolean;
         auto_sync?: boolean;
         selection_pending?: boolean;
@@ -13155,6 +13209,8 @@ export class AdbrowserClient {
         synced_seq?: number;
         synced_stamp?: string;
       })[];
+      links_total?: number;
+      archive_pending_count?: number;
       group_sync: ({
         group_id: string;
         remote_group_id: string;
@@ -14473,8 +14529,12 @@ export class AdbrowserClient {
         running: boolean;
         last_synced: number;
         error: string | null;
+        awaiting_device_keys?: boolean;
         download_total: number;
         download_completed: number;
+        initial_sync_pending: boolean;
+        groups_synced: boolean;
+        metadata_hydrated?: boolean;
       };
       key_sync: {
         running: boolean;
@@ -14494,6 +14554,7 @@ export class AdbrowserClient {
         notice?: string | null;
         scope?: "profile" | "cookies" | "browser";
         dirty?: boolean;
+        archive_pending?: boolean;
         auto_blocked?: boolean;
         auto_sync?: boolean;
         selection_pending?: boolean;
@@ -14502,6 +14563,8 @@ export class AdbrowserClient {
         synced_seq?: number;
         synced_stamp?: string;
       })[];
+      links_total?: number;
+      archive_pending_count?: number;
       group_sync: ({
         group_id: string;
         remote_group_id: string;

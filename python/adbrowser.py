@@ -1,4 +1,4 @@
-# Automatisch erzeugt aus der OpenAPI-Datei der TabGecko Local API 0.7.15. Nicht von Hand ändern.
+# Automatisch erzeugt aus der OpenAPI-Datei der TabGecko Local API 0.7.16. Nicht von Hand ändern.
 """Python-Client für die TabGecko Local API (nur Standardbibliothek)."""
 
 import json
@@ -1793,11 +1793,11 @@ class AdbrowserClient:
         DELETE /api/v1/tags/{id}"""
         return self._request("DELETE", "/api/v1/tags/" + _q(id), None, None)
 
-    def get_team(self):
+    def get_team(self, *, profile_ids=None, compact=None):
         """Team- und Synchronisierungsstatus
 
         GET /api/v1/team"""
-        return self._request("GET", "/api/v1/team", None, None)
+        return self._request("GET", "/api/v1/team", {"profile_ids": profile_ids, "compact": compact}, None)
 
     def put_team_automatic_profile_sync(self, body):
         """Automatischen vollständigen Profilabgleich für dieses Konto einstellen
