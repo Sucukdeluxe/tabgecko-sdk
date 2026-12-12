@@ -1,6 +1,6 @@
 # TabGecko SDKs & OpenAPI Specification
 
-Official zero-dependency client SDKs (TypeScript, Python, C#), OpenAPI 3.x specification (**391 operations** across 321 paths, v0.7.14), and AdsPower migration guide for **[TabGecko](https://tabgecko.com)**.
+Official zero-dependency client SDKs (TypeScript, Python, C#), OpenAPI 3.x specification (**391 operations** across 321 paths, v0.7.15), and AdsPower migration guide for **[TabGecko](https://tabgecko.com)**.
 
 [Website](https://tabgecko.com) · [Documentation](https://tabgecko.com/documentation/) · [Releases (Windows & macOS)](https://github.com/Sucukdeluxe/tabgecko-releases) · [MCP Server & Bridge](https://github.com/Sucukdeluxe/tabgecko-mcp)
 
@@ -11,7 +11,7 @@ Official zero-dependency client SDKs (TypeScript, Python, C#), OpenAPI 3.x speci
 | [`typescript/adbrowser.ts`](./typescript/adbrowser.ts) | Typed TypeScript/JavaScript client (`AdbrowserClient`, `AdbrowserError`) | Node.js 18+ (zero dependencies) |
 | [`python/adbrowser.py`](./python/adbrowser.py) | Python client (`AdbrowserClient`, `AdbrowserError`) | Python 3.8+ (standard library only) |
 | [`csharp/AdbrowserClient.cs`](./csharp/AdbrowserClient.cs) | Async C# client (`AdbrowserClient`, `AdbrowserException`) | .NET 8+ (`System.Net.Http`, `System.Text.Json`) |
-| [`openapi/openapi.json`](./openapi/openapi.json) | Complete OpenAPI specification for TabGecko Local API v0.7.14 (391 operations) | Any OpenAPI 3.x generator / Swagger / Postman |
+| [`openapi/openapi.json`](./openapi/openapi.json) | Complete OpenAPI specification for TabGecko Local API v0.7.15 (391 operations) | Any OpenAPI 3.x generator / Swagger / Postman |
 | [`migration/adspower-migration.md`](./migration/adspower-migration.md) | AdsPower Compatibility API reference and migration guide | - |
 | [`migration/migrate-adspower.mjs`](./migration/migrate-adspower.mjs) | Script to verify compatibility endpoints or migrate profile JSON exports to TabGecko | Node.js 18+ (zero dependencies) |
 
@@ -142,7 +142,7 @@ All three SDKs raise structured errors (`AdbrowserError` in TypeScript/Python, `
 
 ## OpenAPI Specification
 
-[`openapi/openapi.json`](./openapi/openapi.json) documents all **391 operations** across 321 paths in TabGecko Local API v0.7.14, including `x-required-scopes` route-level scope metadata. When connected to a running TabGecko instance, the authoritative schema for that installed version is always served at `GET /openapi.json`.
+[`openapi/openapi.json`](./openapi/openapi.json) documents all **391 operations** across 321 paths in TabGecko Local API v0.7.15, including `x-required-scopes` route-level scope metadata. When connected to a running TabGecko instance, the authoritative schema for that installed version is always served at `GET /openapi.json`.
 
 ## Migrating from AdsPower
 

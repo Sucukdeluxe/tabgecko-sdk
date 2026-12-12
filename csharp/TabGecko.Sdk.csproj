@@ -3,7 +3,7 @@
     <TargetFramework>net8.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
-    <Version>0.7.12</Version>
+    <Version>0.7.15</Version>
     <PackageId>TabGecko.Sdk</PackageId>
     <Description>Zero-dependency .NET 8 client for the TabGecko Local API.</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
