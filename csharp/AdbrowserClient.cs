@@ -1,4 +1,4 @@
-// Automatisch erzeugt aus der OpenAPI-Datei der TabGecko Local API 0.7.17. Nicht von Hand ändern.
+// Automatisch erzeugt aus der OpenAPI-Datei der TabGecko Local API 0.7.18. Nicht von Hand ändern.
 #nullable enable
 using System;
 using System.Collections;

@@ -1,6 +1,6 @@
 {
   "name": "tabgecko-sdk",
-  "version": "0.7.17",
+  "version": "0.7.18",
   "description": "Zero-dependency TypeScript/JavaScript SDK for TabGecko Local API",
   "type": "module",
   "exports": {
