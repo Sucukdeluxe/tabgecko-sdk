@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "TabGecko Local API",
-    "version": "0.7.19",
+    "version": "0.7.20",
     "description": "x-required-scopes lists the fixed route-level scopes (all required, subject to admin/session privileges). An empty list does not imply public access; security determines authentication. Action- and resource-dependent checks can require additional permissions, including RPA execution, secrets, cookies and transfers."
   },
   "components": {
@@ -247,6 +247,100 @@
                           "type": "integer"
                         }
                       }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "HTTP error envelope. The status and error.code identify the failure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/system/disk": {
+      "get": {
+        "summary": "Speicherverbrauch nach Bereichen (Profile, Kerne, Snapshots, Papierkorb, Protokolle, Datenbank) abrufen",
+        "tags": [
+          "System"
+        ],
+        "x-required-scopes": [
+          "profiles:read"
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "profiles_bytes",
+                    "kernels_bytes",
+                    "snapshots_bytes",
+                    "trash_bytes",
+                    "logs_bytes",
+                    "db_bytes",
+                    "extensions_bytes",
+                    "exports_bytes",
+                    "total_bytes",
+                    "free_bytes"
+                  ],
+                  "properties": {
+                    "profiles_bytes": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "kernels_bytes": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "snapshots_bytes": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "trash_bytes": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "logs_bytes": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "db_bytes": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "extensions_bytes": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "exports_bytes": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "total_bytes": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "free_bytes": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   }
                 }
@@ -16485,6 +16579,213 @@
                       }
                     }
                   }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "HTTP error envelope. The status and error.code identify the failure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/automation/cookie-robot/run": {
+      "post": {
+        "summary": "Cookie-Roboter ausführen: Profile optional headless öffnen, Zieladressen mit Scrollen und Verweildauer besuchen und Cookies speichern",
+        "tags": [
+          "Automation"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "urls"
+                ],
+                "properties": {
+                  "profile_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "profile_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64
+                    },
+                    "minItems": 1,
+                    "maxItems": 20,
+                    "uniqueItems": true
+                  },
+                  "urls": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 8,
+                      "maxLength": 2048
+                    },
+                    "minItems": 1,
+                    "maxItems": 50
+                  },
+                  "dwell_ms": {
+                    "type": "integer",
+                    "minimum": 500,
+                    "maximum": 30000
+                  },
+                  "scroll": {
+                    "type": "boolean"
+                  },
+                  "headless": {
+                    "type": "boolean"
+                  },
+                  "close_after": {
+                    "type": "boolean"
+                  },
+                  "shuffle": {
+                    "type": "boolean"
+                  },
+                  "timeout_ms": {
+                    "type": "integer",
+                    "minimum": 2000,
+                    "maximum": 60000
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "x-required-scopes": [
+          "runtime:control",
+          "rpa:run"
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "ok",
+                    "total_profiles",
+                    "succeeded_profiles",
+                    "failed_profiles",
+                    "results"
+                  ],
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    },
+                    "total_profiles": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "succeeded_profiles": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "failed_profiles": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "results": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "profile_id",
+                          "ok",
+                          "cookie_count",
+                          "cookies_added",
+                          "closed",
+                          "duration_ms",
+                          "error",
+                          "urls"
+                        ],
+                        "properties": {
+                          "profile_id": {
+                            "type": "string"
+                          },
+                          "ok": {
+                            "type": "boolean"
+                          },
+                          "cookie_count": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "cookies_added": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "closed": {
+                            "type": "boolean"
+                          },
+                          "duration_ms": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "error": {
+                            "type": [
+                              "null",
+                              "string"
+                            ]
+                          },
+                          "urls": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "required": [
+                                "url",
+                                "final_url",
+                                "ok",
+                                "duration_ms",
+                                "error"
+                              ],
+                              "properties": {
+                                "url": {
+                                  "type": "string"
+                                },
+                                "final_url": {
+                                  "type": [
+                                    "null",
+                                    "string"
+                                  ]
+                                },
+                                "ok": {
+                                  "type": "boolean"
+                                },
+                                "duration_ms": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                "error": {
+                                  "type": [
+                                    "null",
+                                    "string"
+                                  ]
+                                }
+                              },
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "additionalProperties": false
                 }
               }
             }
@@ -53873,7 +54174,7 @@
           "Team"
         ],
         "x-required-scopes": [
-          "admin"
+          "team:read"
         ],
         "responses": {
           "200": {
@@ -55540,7 +55841,7 @@
           "Team"
         ],
         "x-required-scopes": [
-          "admin"
+          "team:read"
         ],
         "responses": {
           "200": {
@@ -55882,7 +56183,7 @@
           "Team"
         ],
         "x-required-scopes": [
-          "admin"
+          "team:read"
         ],
         "responses": {
           "200": {
@@ -56646,7 +56947,7 @@
           }
         ],
         "x-required-scopes": [
-          "admin"
+          "team:read"
         ],
         "responses": {
           "200": {
@@ -57484,7 +57785,7 @@
           "Team"
         ],
         "x-required-scopes": [
-          "admin"
+          "team:read"
         ],
         "responses": {
           "200": {
@@ -57959,7 +58260,7 @@
           }
         ],
         "x-required-scopes": [
-          "admin"
+          "team:read"
         ],
         "responses": {
           "200": {
@@ -58899,7 +59200,7 @@
           }
         ],
         "x-required-scopes": [
-          "admin"
+          "team:read"
         ],
         "responses": {
           "200": {
@@ -59447,7 +59748,7 @@
           "Team"
         ],
         "x-required-scopes": [
-          "admin"
+          "team:read"
         ],
         "responses": {
           "200": {
@@ -59660,7 +59961,7 @@
           "Team"
         ],
         "x-required-scopes": [
-          "admin"
+          "team:read"
         ],
         "responses": {
           "200": {
@@ -59842,7 +60143,7 @@
           "Team"
         ],
         "x-required-scopes": [
-          "admin"
+          "team:read"
         ],
         "responses": {
           "200": {
@@ -63026,6 +63327,10 @@
     },
     "/api/v1/team/group-vaults/sync": {
       "get": {
+        "summary": "Synchronisierungsstatus verknüpfter Team-Gruppentresore abrufen",
+        "tags": [
+          "Team"
+        ],
         "x-required-scopes": [
           "admin"
         ],
@@ -63048,6 +63353,10 @@
     },
     "/api/v1/team/group-vaults/sync/{id}": {
       "delete": {
+        "summary": "Automatische Synchronisierung eines Team-Gruppentresors deaktivieren",
+        "tags": [
+          "Team"
+        ],
         "parameters": [
           {
             "schema": {
@@ -63276,7 +63585,9 @@
                 ],
                 "properties": {
                   "local_group_id": {
-                    "type": "string"
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
                   },
                   "base_version": {
                     "type": "integer",
@@ -63295,7 +63606,9 @@
                   "recipient_ids": {
                     "type": "array",
                     "items": {
-                      "type": "string"
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64
                     },
                     "minItems": 1,
                     "maxItems": 100,
@@ -63392,7 +63705,9 @@
                 ],
                 "properties": {
                   "local_group_id": {
-                    "type": "string"
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
                   },
                   "version": {
                     "type": "integer",
@@ -63831,6 +64146,12 @@
                           "type": "string",
                           "enum": [
                             "audit:read"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "team:read"
                           ]
                         },
                         {
@@ -65505,7 +65826,8 @@
           },
           {
             "schema": {
-              "type": "string"
+              "type": "string",
+              "maxLength": 20000
             },
             "in": "query",
             "name": "ids",
@@ -65522,7 +65844,8 @@
           },
           {
             "schema": {
-              "type": "string"
+              "type": "string",
+              "maxLength": 20000
             },
             "in": "query",
             "name": "tag_ids",
@@ -65552,11 +65875,13 @@
           },
           {
             "schema": {
-              "type": "string"
+              "type": "string",
+              "maxLength": 20000
             },
             "in": "query",
             "name": "exclude_tag_ids",
-            "required": false
+            "required": false,
+            "description": "Kommagetrennte auszuschließende Tag-IDs"
           },
           {
             "schema": {
@@ -74312,7 +74637,9 @@
         "parameters": [
           {
             "schema": {
-              "type": "string"
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
             },
             "in": "path",
             "name": "id",
@@ -74320,7 +74647,9 @@
           },
           {
             "schema": {
-              "type": "string"
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
             },
             "in": "path",
             "name": "accountId",
@@ -74411,7 +74740,9 @@
         "parameters": [
           {
             "schema": {
-              "type": "string"
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
             },
             "in": "path",
             "name": "id",
@@ -74419,7 +74750,9 @@
           },
           {
             "schema": {
-              "type": "string"
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
             },
             "in": "path",
             "name": "accountId",
@@ -74455,7 +74788,9 @@
         "parameters": [
           {
             "schema": {
-              "type": "string"
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
             },
             "in": "path",
             "name": "id",
@@ -74463,7 +74798,9 @@
           },
           {
             "schema": {
-              "type": "string"
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
             },
             "in": "path",
             "name": "accountId",
@@ -74514,7 +74851,9 @@
         "parameters": [
           {
             "schema": {
-              "type": "string"
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
             },
             "in": "path",
             "name": "id",
@@ -74522,7 +74861,9 @@
           },
           {
             "schema": {
-              "type": "string"
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
             },
             "in": "path",
             "name": "accountId",
@@ -84349,7 +84690,9 @@
                   },
                   "country": {
                     "type": "string",
-                    "maxLength": 2
+                    "minLength": 2,
+                    "maxLength": 2,
+                    "pattern": "^[A-Za-z]{2}$"
                   },
                   "session_prefix": {
                     "type": "string",
@@ -88707,7 +89050,7 @@
     },
     "/api/v1/proxies/batch/test": {
       "post": {
-        "summary": "Mehrere Proxys prüfen (höchstens 5 gleichzeitig)",
+        "summary": "Mehrere Proxys prüfen (höchstens 16 gleichzeitig)",
         "tags": [
           "Proxys"
         ],
@@ -89350,6 +89693,10 @@
     },
     "/api/v1/geo/lookup": {
       "post": {
+        "summary": "Land für eine IP-Adresse über die lokale IP-Geo-Datenbank nachschlagen",
+        "tags": [
+          "Proxys"
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -89651,6 +89998,10 @@
     },
     "/api/v1/runtime/once": {
       "get": {
+        "summary": "Aktive temporäre Browser-Sitzungen des aktuellen Tokens auflisten",
+        "tags": [
+          "Laufzeit"
+        ],
         "x-required-scopes": [
           "runtime:control"
         ],
@@ -90347,6 +90698,69 @@
                   },
                   "headless": {
                     "type": "boolean"
+                  },
+                  "urls": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 4096
+                    },
+                    "maxItems": 50
+                  },
+                  "cookies": {
+                    "description": "Start-Cookies als Text oder JSON-Array"
+                  },
+                  "cookies_format": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "auto"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "json"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "netscape"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "header"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "storage_state"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "base64"
+                        ]
+                      }
+                    ]
+                  },
+                  "stop_on_disconnect": {
+                    "type": "boolean"
+                  },
+                  "disconnect_grace_seconds": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 3600
+                  },
+                  "skip_proxy_check": {
+                    "type": "boolean"
                   }
                 },
                 "additionalProperties": false
@@ -90377,6 +90791,10 @@
     },
     "/api/v1/runtime/once/{id}": {
       "delete": {
+        "summary": "Temporäre Browser-Sitzung sofort beenden und Daten entfernen",
+        "tags": [
+          "Laufzeit"
+        ],
         "parameters": [
           {
             "schema": {
@@ -90522,6 +90940,9 @@
                       "type": "string"
                     },
                     "profile_no": {
+                      "type": "integer"
+                    },
+                    "display_no": {
                       "type": "integer"
                     },
                     "session_id": {
@@ -90737,6 +91158,439 @@
                         }
                       },
                       "description": "Monotone Dauer je Startphase in Millisekunden für diesen Startaufruf. Nur erreichte Phasen sind enthalten."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "HTTP error envelope. The status and error.code identify the failure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/profiles/{id}/restart": {
+      "post": {
+        "summary": "Profil neu starten (laufende Sitzung beenden und anschließend neu öffnen)",
+        "tags": [
+          "Laufzeit"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "headless": {
+                    "type": "boolean",
+                    "description": "Profil nur für diesen Start ohne sichtbares Fenster öffnen; gespeicherte Startargumente bleiben erhalten."
+                  },
+                  "automation": {
+                    "type": "boolean",
+                    "description": "API-Steuerung aktivieren (Standard: true); false öffnet ein normales Windows-Profilfenster ohne Debug-Endpunkt."
+                  },
+                  "control_standby": {
+                    "type": "boolean",
+                    "description": "Nur mit automation=false und Chromium: normales Profilfenster mit ruhendem Steuerzugang starten, den der Synchronizer später ohne Neustart öffnen kann. Ohne Angabe gilt die Einstellung sync_standby."
+                  },
+                  "info_page_language": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "de"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "en"
+                        ]
+                      }
+                    ]
+                  },
+                  "skip_proxy_check": {
+                    "type": "boolean"
+                  },
+                  "stop_on_disconnect": {
+                    "type": "boolean",
+                    "description": "Profil automatisch stoppen, sobald nach dem Start mindestens ein CDP-Client verbunden war, der letzte getrennt ist und sich innerhalb der Karenzzeit keiner neu verbindet (Standard: false). Benötigt die API-Steuerung."
+                  },
+                  "disconnect_grace_seconds": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 3600,
+                    "description": "Karenzzeit für stop_on_disconnect in Sekunden (Standard: 30)."
+                  },
+                  "urls": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 4096
+                    },
+                    "maxItems": 50
+                  },
+                  "force": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "x-required-scopes": [
+          "runtime:control"
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "profile_id",
+                    "profile_no",
+                    "session_id",
+                    "pid",
+                    "debug_port",
+                    "ws_endpoint",
+                    "http",
+                    "webdriver",
+                    "kernel",
+                    "relay_port",
+                    "exit_ip",
+                    "proxy_country",
+                    "timezone",
+                    "languages",
+                    "started_at"
+                  ],
+                  "properties": {
+                    "profile_id": {
+                      "type": "string"
+                    },
+                    "profile_no": {
+                      "type": "integer"
+                    },
+                    "display_no": {
+                      "type": "integer"
+                    },
+                    "session_id": {
+                      "type": "string"
+                    },
+                    "pid": {
+                      "type": "integer"
+                    },
+                    "debug_port": {
+                      "type": "integer",
+                      "description": "Debug-Port; 0 bei normalem Profilfenster ohne API-Steuerung."
+                    },
+                    "ws_endpoint": {
+                      "type": "string",
+                      "description": "DevTools-Endpunkt; leer bei normalem Profilfenster ohne API-Steuerung."
+                    },
+                    "http": {
+                      "type": "string"
+                    },
+                    "webdriver": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "kernel": {
+                      "type": "object",
+                      "required": [
+                        "engine",
+                        "version",
+                        "build",
+                        "source"
+                      ],
+                      "properties": {
+                        "engine": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        },
+                        "build": {
+                          "type": "string"
+                        },
+                        "source": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "relay_port": {
+                      "type": [
+                        "null",
+                        "integer"
+                      ]
+                    },
+                    "exit_ip": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "proxy_country": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "timezone": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "languages": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "started_at": {
+                      "type": "integer"
+                    },
+                    "timings": {
+                      "type": "object",
+                      "required": [
+                        "request_id",
+                        "profile_id",
+                        "pid",
+                        "outcome",
+                        "total_ms",
+                        "phases"
+                      ],
+                      "properties": {
+                        "request_id": {
+                          "type": [
+                            "null",
+                            "string"
+                          ]
+                        },
+                        "profile_id": {
+                          "type": "string"
+                        },
+                        "pid": {
+                          "type": [
+                            "null",
+                            "integer"
+                          ]
+                        },
+                        "outcome": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "started"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "failed"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "cancelled"
+                              ]
+                            }
+                          ]
+                        },
+                        "total_ms": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "phases": {
+                          "type": "object",
+                          "properties": {
+                            "api_request": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "waiting_for_data": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "waiting_for_capacity": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "queued": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "checking_account": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "preparing_profile": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "unlocking_profile": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "preparing_browser": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "maintenance_session": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "checking_connection": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "authorizing_start": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "launching_browser": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "waiting_for_window": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "connecting_debugger": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "finalizing_start": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "cleanup": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "response": {
+                              "type": "integer",
+                              "minimum": 0
+                            }
+                          },
+                          "additionalProperties": false
+                        },
+                        "failed_phase": {
+                          "type": "string"
+                        },
+                        "error_code": {
+                          "type": "string"
+                        }
+                      },
+                      "description": "Monotone Dauer je Startphase in Millisekunden für diesen Startaufruf. Nur erreichte Phasen sind enthalten."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "HTTP error envelope. The status and error.code identify the failure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/profiles/{id}/pages": {
+      "get": {
+        "summary": "Offene Tabs (target_id, type, title, url) eines laufenden Profils abrufen",
+        "tags": [
+          "Laufzeit"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "x-required-scopes": [
+          "profiles:read"
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "profile_id",
+                    "items"
+                  ],
+                  "properties": {
+                    "profile_id": {
+                      "type": "string"
+                    },
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "target_id",
+                          "type",
+                          "title",
+                          "url"
+                        ],
+                        "properties": {
+                          "target_id": {
+                            "type": "string"
+                          },
+                          "type": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "url": {
+                            "type": "string"
+                          }
+                        }
+                      }
                     }
                   }
                 }
@@ -91080,6 +91934,9 @@
                             "profile_no": {
                               "type": "integer"
                             },
+                            "display_no": {
+                              "type": "integer"
+                            },
                             "session_id": {
                               "type": "string"
                             },
@@ -91262,6 +92119,9 @@
                             "type": "string"
                           },
                           "profile_no": {
+                            "type": "integer"
+                          },
+                          "display_no": {
                             "type": "integer"
                           },
                           "session_id": {
@@ -91574,6 +92434,9 @@
                                     "type": "string"
                                   },
                                   "profile_no": {
+                                    "type": "integer"
+                                  },
+                                  "display_no": {
                                     "type": "integer"
                                   },
                                   "session_id": {
@@ -91902,6 +92765,711 @@
                           },
                           "changed": {
                             "type": "boolean"
+                          },
+                          "error": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "required": [
+                                  "code",
+                                  "message"
+                                ],
+                                "properties": {
+                                  "code": {
+                                    "type": "string"
+                                  },
+                                  "message": {
+                                    "type": "string"
+                                  }
+                                }
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "HTTP error envelope. The status and error.code identify the failure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/runtime/stop-all": {
+      "post": {
+        "summary": "Alle laufenden Profile beenden",
+        "tags": [
+          "Laufzeit"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "force": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "x-required-scopes": [
+          "runtime:control"
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "stopped",
+                    "failed",
+                    "results"
+                  ],
+                  "properties": {
+                    "stopped": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "failed": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "results": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "ok",
+                          "error"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "ok": {
+                            "type": "boolean"
+                          },
+                          "changed": {
+                            "type": "boolean"
+                          },
+                          "error": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "required": [
+                                  "code",
+                                  "message"
+                                ],
+                                "properties": {
+                                  "code": {
+                                    "type": "string"
+                                  },
+                                  "message": {
+                                    "type": "string"
+                                  }
+                                }
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "HTTP error envelope. The status and error.code identify the failure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/runtime/batch/restart": {
+      "post": {
+        "summary": "Mehrere Profile neu starten",
+        "tags": [
+          "Laufzeit"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "ids"
+                ],
+                "properties": {
+                  "operation_id": {
+                    "type": "string",
+                    "pattern": "^[a-zA-Z0-9-]{16,64}$"
+                  },
+                  "retry_failed": {
+                    "type": "boolean"
+                  },
+                  "ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64
+                    },
+                    "minItems": 1,
+                    "maxItems": 1000
+                  },
+                  "force": {
+                    "type": "boolean"
+                  },
+                  "automation": {
+                    "type": "boolean"
+                  },
+                  "headless": {
+                    "type": "boolean"
+                  },
+                  "info_page_language": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "de"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "en"
+                        ]
+                      }
+                    ]
+                  },
+                  "skip_proxy_check": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "x-required-scopes": [
+          "runtime:control"
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "succeeded",
+                    "failed",
+                    "results"
+                  ],
+                  "properties": {
+                    "succeeded": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "failed": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "results": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "ok",
+                          "error",
+                          "session"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "ok": {
+                            "type": "boolean"
+                          },
+                          "changed": {
+                            "type": "boolean"
+                          },
+                          "error": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "required": [
+                                  "code",
+                                  "message"
+                                ],
+                                "properties": {
+                                  "code": {
+                                    "type": "string"
+                                  },
+                                  "message": {
+                                    "type": "string"
+                                  }
+                                }
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "session": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "required": [
+                                  "profile_id",
+                                  "profile_no",
+                                  "session_id",
+                                  "pid",
+                                  "debug_port",
+                                  "ws_endpoint",
+                                  "http",
+                                  "webdriver",
+                                  "kernel",
+                                  "relay_port",
+                                  "exit_ip",
+                                  "proxy_country",
+                                  "timezone",
+                                  "languages",
+                                  "started_at"
+                                ],
+                                "properties": {
+                                  "profile_id": {
+                                    "type": "string"
+                                  },
+                                  "profile_no": {
+                                    "type": "integer"
+                                  },
+                                  "display_no": {
+                                    "type": "integer"
+                                  },
+                                  "session_id": {
+                                    "type": "string"
+                                  },
+                                  "pid": {
+                                    "type": "integer"
+                                  },
+                                  "debug_port": {
+                                    "type": "integer",
+                                    "description": "Debug-Port; 0 bei normalem Profilfenster ohne API-Steuerung."
+                                  },
+                                  "ws_endpoint": {
+                                    "type": "string",
+                                    "description": "DevTools-Endpunkt; leer bei normalem Profilfenster ohne API-Steuerung."
+                                  },
+                                  "http": {
+                                    "type": "string"
+                                  },
+                                  "webdriver": {
+                                    "type": [
+                                      "null",
+                                      "string"
+                                    ]
+                                  },
+                                  "kernel": {
+                                    "type": "object",
+                                    "required": [
+                                      "engine",
+                                      "version",
+                                      "build",
+                                      "source"
+                                    ],
+                                    "properties": {
+                                      "engine": {
+                                        "type": "string"
+                                      },
+                                      "version": {
+                                        "type": "string"
+                                      },
+                                      "build": {
+                                        "type": "string"
+                                      },
+                                      "source": {
+                                        "type": "string"
+                                      }
+                                    }
+                                  },
+                                  "relay_port": {
+                                    "type": [
+                                      "null",
+                                      "integer"
+                                    ]
+                                  },
+                                  "exit_ip": {
+                                    "type": [
+                                      "null",
+                                      "string"
+                                    ]
+                                  },
+                                  "proxy_country": {
+                                    "type": [
+                                      "null",
+                                      "string"
+                                    ]
+                                  },
+                                  "timezone": {
+                                    "type": [
+                                      "null",
+                                      "string"
+                                    ]
+                                  },
+                                  "languages": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "started_at": {
+                                    "type": "integer"
+                                  },
+                                  "timings": {
+                                    "type": "object",
+                                    "required": [
+                                      "request_id",
+                                      "profile_id",
+                                      "pid",
+                                      "outcome",
+                                      "total_ms",
+                                      "phases"
+                                    ],
+                                    "properties": {
+                                      "request_id": {
+                                        "type": [
+                                          "null",
+                                          "string"
+                                        ]
+                                      },
+                                      "profile_id": {
+                                        "type": "string"
+                                      },
+                                      "pid": {
+                                        "type": [
+                                          "null",
+                                          "integer"
+                                        ]
+                                      },
+                                      "outcome": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "enum": [
+                                              "started"
+                                            ]
+                                          },
+                                          {
+                                            "type": "string",
+                                            "enum": [
+                                              "failed"
+                                            ]
+                                          },
+                                          {
+                                            "type": "string",
+                                            "enum": [
+                                              "cancelled"
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      "total_ms": {
+                                        "type": "integer",
+                                        "minimum": 0
+                                      },
+                                      "phases": {
+                                        "type": "object",
+                                        "properties": {
+                                          "api_request": {
+                                            "type": "integer",
+                                            "minimum": 0
+                                          },
+                                          "waiting_for_data": {
+                                            "type": "integer",
+                                            "minimum": 0
+                                          },
+                                          "waiting_for_capacity": {
+                                            "type": "integer",
+                                            "minimum": 0
+                                          },
+                                          "queued": {
+                                            "type": "integer",
+                                            "minimum": 0
+                                          },
+                                          "checking_account": {
+                                            "type": "integer",
+                                            "minimum": 0
+                                          },
+                                          "preparing_profile": {
+                                            "type": "integer",
+                                            "minimum": 0
+                                          },
+                                          "unlocking_profile": {
+                                            "type": "integer",
+                                            "minimum": 0
+                                          },
+                                          "preparing_browser": {
+                                            "type": "integer",
+                                            "minimum": 0
+                                          },
+                                          "maintenance_session": {
+                                            "type": "integer",
+                                            "minimum": 0
+                                          },
+                                          "checking_connection": {
+                                            "type": "integer",
+                                            "minimum": 0
+                                          },
+                                          "authorizing_start": {
+                                            "type": "integer",
+                                            "minimum": 0
+                                          },
+                                          "launching_browser": {
+                                            "type": "integer",
+                                            "minimum": 0
+                                          },
+                                          "waiting_for_window": {
+                                            "type": "integer",
+                                            "minimum": 0
+                                          },
+                                          "connecting_debugger": {
+                                            "type": "integer",
+                                            "minimum": 0
+                                          },
+                                          "finalizing_start": {
+                                            "type": "integer",
+                                            "minimum": 0
+                                          },
+                                          "cleanup": {
+                                            "type": "integer",
+                                            "minimum": 0
+                                          },
+                                          "response": {
+                                            "type": "integer",
+                                            "minimum": 0
+                                          }
+                                        },
+                                        "additionalProperties": false
+                                      },
+                                      "failed_phase": {
+                                        "type": "string"
+                                      },
+                                      "error_code": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "description": "Monotone Dauer je Startphase in Millisekunden für diesen Startaufruf. Nur erreichte Phasen sind enthalten."
+                                  }
+                                }
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "HTTP error envelope. The status and error.code identify the failure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/runtime/batch/cache/clear": {
+      "post": {
+        "summary": "Browserdaten mehrerer gestoppter Profile löschen",
+        "tags": [
+          "Laufzeit"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "ids",
+                  "types"
+                ],
+                "properties": {
+                  "ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64
+                    },
+                    "minItems": 1,
+                    "maxItems": 1000
+                  },
+                  "types": {
+                    "type": "array",
+                    "items": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "cookies"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "local_storage"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "indexed_db"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "service_workers"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "history"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "passwords"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "bookmarks"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "extensions"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "extension_data"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "cache"
+                          ]
+                        }
+                      ]
+                    },
+                    "minItems": 1
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "x-required-scopes": [
+          "profiles:write"
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "succeeded",
+                    "failed",
+                    "results"
+                  ],
+                  "properties": {
+                    "succeeded": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "failed": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "results": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "ok",
+                          "removed",
+                          "error"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "ok": {
+                            "type": "boolean"
+                          },
+                          "removed": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
                           },
                           "error": {
                             "anyOf": [
@@ -92605,7 +94173,9 @@
         "tags": [
           "Laufzeit"
         ],
-        "x-required-scopes": [],
+        "x-required-scopes": [
+          "profiles:read"
+        ],
         "responses": {
           "200": {
             "description": "Default Response",
@@ -95263,6 +96833,128 @@
         }
       }
     },
+    "/api/v1/profiles/batch/cookies/clear": {
+      "post": {
+        "summary": "Cookies mehrerer Profile einschließlich vorgemerkter Importe löschen",
+        "tags": [
+          "Cookies"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "ids"
+                ],
+                "properties": {
+                  "ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64
+                    },
+                    "minItems": 1,
+                    "maxItems": 1000
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "x-required-scopes": [
+          "cookies:write"
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "succeeded",
+                    "failed",
+                    "results"
+                  ],
+                  "properties": {
+                    "succeeded": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "failed": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "results": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "ok",
+                          "access",
+                          "error"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "ok": {
+                            "type": "boolean"
+                          },
+                          "access": {
+                            "type": [
+                              "null",
+                              "string"
+                            ]
+                          },
+                          "error": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "required": [
+                                  "code",
+                                  "message"
+                                ],
+                                "properties": {
+                                  "code": {
+                                    "type": "string"
+                                  },
+                                  "message": {
+                                    "type": "string"
+                                  }
+                                }
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "HTTP error envelope. The status and error.code identify the failure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/profiles/{id}/cookies/remove": {
       "post": {
         "summary": "Ausgewählte Cookies einschließlich vorgemerkter Kopien löschen",
@@ -95731,6 +97423,206 @@
                             }
                           }
                         }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "HTTP error envelope. The status and error.code identify the failure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/profiles/{id}/local-storage": {
+      "put": {
+        "summary": "Local-Storage-Einträge für eine explizite Origin setzen oder ersetzen",
+        "tags": [
+          "Import/Export"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "origin",
+                  "entries"
+                ],
+                "properties": {
+                  "origin": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2048
+                  },
+                  "entries": {
+                    "type": "object",
+                    "maxProperties": 10000,
+                    "additionalProperties": {
+                      "type": "string",
+                      "maxLength": 1048576
+                    }
+                  },
+                  "mode": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "merge"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "replace"
+                        ]
+                      }
+                    ]
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "x-required-scopes": [
+          "profiles:write"
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "origin",
+                    "written",
+                    "mode"
+                  ],
+                  "properties": {
+                    "origin": {
+                      "type": "string"
+                    },
+                    "written": {
+                      "type": "integer"
+                    },
+                    "mode": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "merge"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "replace"
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "HTTP error envelope. The status and error.code identify the failure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Local Storage für explizite Origins leeren",
+        "tags": [
+          "Import/Export"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "origins"
+                ],
+                "properties": {
+                  "origins": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 2048
+                    },
+                    "minItems": 1,
+                    "maxItems": 50
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "x-required-scopes": [
+          "profiles:write"
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "cleared"
+                  ],
+                  "properties": {
+                    "cleared": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
                       }
                     }
                   }
@@ -98923,6 +100815,10 @@
     },
     "/api/v1/extensions/policy": {
       "get": {
+        "summary": "Aktuelle Erweiterungsrichtlinie abrufen",
+        "tags": [
+          "Erweiterungen"
+        ],
         "x-required-scopes": [
           "profiles:read"
         ],
@@ -98943,6 +100839,10 @@
         }
       },
       "put": {
+        "summary": "Verwaltete Erweiterungsrichtlinie ein- oder ausschalten",
+        "tags": [
+          "Erweiterungen"
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -98984,6 +100884,10 @@
     },
     "/api/v1/extensions/versions/{id}/review": {
       "post": {
+        "summary": "Erweiterungsversion freigeben oder Freigabe widerrufen",
+        "tags": [
+          "Erweiterungen"
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -99055,6 +100959,10 @@
     },
     "/api/v1/extensions/versions/{id}/reinspect": {
       "post": {
+        "summary": "Erweiterungsversion erneut auf Sicherheits- und Manifestmerkmale prüfen",
+        "tags": [
+          "Erweiterungen"
+        ],
         "parameters": [
           {
             "schema": {
@@ -106540,6 +108448,12 @@
                               "integer"
                             ]
                           },
+                          "display_no": {
+                            "type": [
+                              "null",
+                              "integer"
+                            ]
+                          },
                           "ok": {
                             "type": "boolean"
                           },
@@ -107405,9 +109319,152 @@
         }
       }
     },
+    "/api/v1/windows/visibility": {
+      "post": {
+        "summary": "Fenster einzelner oder aller laufenden Profile einblenden, ausblenden, fokussieren oder wiederherstellen",
+        "tags": [
+          "Laufzeit"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "action"
+                ],
+                "properties": {
+                  "action": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "show"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "hide"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "focus"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "normal"
+                        ]
+                      }
+                    ]
+                  },
+                  "profile_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "profile_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64
+                    },
+                    "minItems": 1,
+                    "maxItems": 200
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "x-required-scopes": [
+          "runtime:control"
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "action",
+                    "succeeded",
+                    "failed",
+                    "results"
+                  ],
+                  "properties": {
+                    "action": {
+                      "type": "string"
+                    },
+                    "succeeded": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "failed": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "results": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "profile_id",
+                          "display_no",
+                          "ok",
+                          "error"
+                        ],
+                        "properties": {
+                          "profile_id": {
+                            "type": "string"
+                          },
+                          "display_no": {
+                            "type": [
+                              "null",
+                              "integer"
+                            ]
+                          },
+                          "ok": {
+                            "type": "boolean"
+                          },
+                          "error": {
+                            "type": [
+                              "null",
+                              "string"
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "HTTP error envelope. The status and error.code identify the failure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/windows/{id}/bounds": {
       "post": {
-        "summary": "Position und Größe eines Profilfensters setzen oder es minimieren bzw. maximieren",
+        "summary": "Position und Größe eines Profilfensters setzen oder es minimieren, maximieren bzw. wiederherstellen",
         "tags": [
           "Laufzeit"
         ],
@@ -107445,6 +109502,9 @@
                         "type": "integer",
                         "minimum": 200,
                         "maximum": 100000
+                      },
+                      "focus": {
+                        "type": "boolean"
                       }
                     },
                     "additionalProperties": false
@@ -107460,6 +109520,12 @@
                           {
                             "type": "string",
                             "enum": [
+                              "normal"
+                            ]
+                          },
+                          {
+                            "type": "string",
+                            "enum": [
                               "minimized"
                             ]
                           },
@@ -107470,6 +109536,9 @@
                             ]
                           }
                         ]
+                      },
+                      "focus": {
+                        "type": "boolean"
                       }
                     },
                     "additionalProperties": false

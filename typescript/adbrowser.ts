@@ -1,4 +1,4 @@
-// Automatisch erzeugt aus der OpenAPI-Datei der TabGecko Local API 0.7.19. Nicht von Hand ändern.
+// Automatisch erzeugt aus der OpenAPI-Datei der TabGecko Local API 0.7.20. Nicht von Hand ändern.
 
 export interface AdbrowserClientOptions {
   token: string;
@@ -227,6 +227,46 @@ export class AdbrowserClient {
       configured: boolean;
     }> {
     return this.request('PUT', `/api/v1/automation/browsers/zenrows`, undefined, body);
+  }
+
+  /**
+   * Cookie-Roboter ausführen: Profile optional headless öffnen, Zieladressen mit Scrollen und Verweildauer besuchen und Cookies speichern
+   *
+   * `POST /api/v1/automation/cookie-robot/run`
+   */
+  postAutomationCookieRobotRun(body: {
+      profile_id?: string;
+      profile_ids?: string[];
+      urls: string[];
+      dwell_ms?: number;
+      scroll?: boolean;
+      headless?: boolean;
+      close_after?: boolean;
+      shuffle?: boolean;
+      timeout_ms?: number;
+    }): Promise<{
+      ok: boolean;
+      total_profiles: number;
+      succeeded_profiles: number;
+      failed_profiles: number;
+      results: ({
+        profile_id: string;
+        ok: boolean;
+        cookie_count: number;
+        cookies_added: number;
+        closed: boolean;
+        duration_ms: number;
+        error: null | string;
+        urls: ({
+          url: string;
+          final_url: null | string;
+          ok: boolean;
+          duration_ms: number;
+          error: null | string;
+        })[];
+      })[];
+    }> {
+    return this.request('POST', `/api/v1/automation/cookie-robot/run`, undefined, body);
   }
 
   /**
@@ -6008,7 +6048,7 @@ export class AdbrowserClient {
   }
 
   /**
-   * /api/v1/extensions/policy
+   * Aktuelle Erweiterungsrichtlinie abrufen
    *
    * `GET /api/v1/extensions/policy`
    */
@@ -6017,7 +6057,7 @@ export class AdbrowserClient {
   }
 
   /**
-   * /api/v1/extensions/policy
+   * Verwaltete Erweiterungsrichtlinie ein- oder ausschalten
    *
    * `PUT /api/v1/extensions/policy`
    */
@@ -6048,7 +6088,7 @@ export class AdbrowserClient {
   }
 
   /**
-   * /api/v1/extensions/versions/{id}/reinspect
+   * Erweiterungsversion erneut auf Sicherheits- und Manifestmerkmale prüfen
    *
    * `POST /api/v1/extensions/versions/{id}/reinspect`
    */
@@ -6057,7 +6097,7 @@ export class AdbrowserClient {
   }
 
   /**
-   * /api/v1/extensions/versions/{id}/review
+   * Erweiterungsversion freigeben oder Freigabe widerrufen
    *
    * `POST /api/v1/extensions/versions/{id}/review`
    */
@@ -6343,7 +6383,7 @@ export class AdbrowserClient {
   }
 
   /**
-   * /api/v1/geo/lookup
+   * Land für eine IP-Adresse über die lokale IP-Geo-Datenbank nachschlagen
    *
    * `POST /api/v1/geo/lookup`
    */
@@ -8678,6 +8718,29 @@ export class AdbrowserClient {
   }
 
   /**
+   * Cookies mehrerer Profile einschließlich vorgemerkter Importe löschen
+   *
+   * `POST /api/v1/profiles/batch/cookies/clear`
+   */
+  postProfilesBatchCookiesClear(body: {
+      ids: string[];
+    }): Promise<{
+      succeeded: number;
+      failed: number;
+      results: ({
+        id: string;
+        ok: boolean;
+        access: null | string;
+        error: {
+          code: string;
+          message: string;
+        } | null;
+      })[];
+    }> {
+    return this.request('POST', `/api/v1/profiles/batch/cookies/clear`, undefined, body);
+  }
+
+  /**
    * Cookies mehrerer Profile lesen (höchstens 100) und als ZIP mit einer Datei je Profil zurückgeben
    *
    * `POST /api/v1/profiles/batch/cookies/export`
@@ -10426,6 +10489,36 @@ export class AdbrowserClient {
   }
 
   /**
+   * Local-Storage-Einträge für eine explizite Origin setzen oder ersetzen
+   *
+   * `PUT /api/v1/profiles/{id}/local-storage`
+   */
+  putProfilesIdLocalStorage(id: string, body: {
+      origin: string;
+      entries: Record<string, string>;
+      mode?: "merge" | "replace";
+    }): Promise<{
+      origin: string;
+      written: number;
+      mode: "merge" | "replace";
+    }> {
+    return this.request('PUT', `/api/v1/profiles/${encodeURIComponent(String(id))}/local-storage`, undefined, body);
+  }
+
+  /**
+   * Local Storage für explizite Origins leeren
+   *
+   * `DELETE /api/v1/profiles/{id}/local-storage`
+   */
+  deleteProfilesIdLocalStorage(id: string, body: {
+      origins: string[];
+    }): Promise<{
+      cleared: string[];
+    }> {
+    return this.request('DELETE', `/api/v1/profiles/${encodeURIComponent(String(id))}/local-storage`, undefined, body);
+  }
+
+  /**
    * Local Storage für explizite Origins ohne Abruf der Webseiten exportieren
    *
    * `POST /api/v1/profiles/{id}/local-storage/export`
@@ -10442,6 +10535,23 @@ export class AdbrowserClient {
       }[];
     }> {
     return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/local-storage/export`, undefined, body);
+  }
+
+  /**
+   * Offene Tabs (target_id, type, title, url) eines laufenden Profils abrufen
+   *
+   * `GET /api/v1/profiles/{id}/pages`
+   */
+  getProfilesIdPages(id: string): Promise<{
+      profile_id: string;
+      items: {
+        target_id: string;
+        type: string;
+        title: string;
+        url: string;
+      }[];
+    }> {
+    return this.request('GET', `/api/v1/profiles/${encodeURIComponent(String(id))}/pages`, undefined, undefined);
   }
 
   /**
@@ -10486,6 +10596,75 @@ export class AdbrowserClient {
   }
 
   /**
+   * Profil neu starten (laufende Sitzung beenden und anschließend neu öffnen)
+   *
+   * `POST /api/v1/profiles/{id}/restart`
+   */
+  postProfilesIdRestart(id: string, body: {
+      headless?: boolean;
+      automation?: boolean;
+      control_standby?: boolean;
+      info_page_language?: "de" | "en";
+      skip_proxy_check?: boolean;
+      stop_on_disconnect?: boolean;
+      disconnect_grace_seconds?: number;
+      urls?: string[];
+      force?: boolean;
+    }): Promise<{
+      profile_id: string;
+      profile_no: number;
+      display_no?: number;
+      session_id: string;
+      pid: number;
+      debug_port: number;
+      ws_endpoint: string;
+      http: string;
+      webdriver: null | string;
+      kernel: {
+        engine: string;
+        version: string;
+        build: string;
+        source: string;
+      };
+      relay_port: null | number;
+      exit_ip: null | string;
+      proxy_country: null | string;
+      timezone: null | string;
+      languages: string[];
+      started_at: number;
+      timings?: {
+        request_id: null | string;
+        profile_id: string;
+        pid: null | number;
+        outcome: "started" | "failed" | "cancelled";
+        total_ms: number;
+        phases: {
+          api_request?: number;
+          waiting_for_data?: number;
+          waiting_for_capacity?: number;
+          queued?: number;
+          checking_account?: number;
+          preparing_profile?: number;
+          unlocking_profile?: number;
+          preparing_browser?: number;
+          maintenance_session?: number;
+          checking_connection?: number;
+          authorizing_start?: number;
+          launching_browser?: number;
+          waiting_for_window?: number;
+          connecting_debugger?: number;
+          finalizing_start?: number;
+          cleanup?: number;
+          response?: number;
+        };
+        failed_phase?: string;
+        error_code?: string;
+      };
+    }> {
+    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/restart`, undefined, body);
+  }
+
+  /**
    * Laufzeitstatus eines Profils
    *
    * `GET /api/v1/profiles/{id}/runtime`
@@ -10501,6 +10680,7 @@ export class AdbrowserClient {
       session: {
         profile_id: string;
         profile_no: number;
+        display_no?: number;
         session_id: string;
         pid: number;
         debug_port: number;
@@ -10657,6 +10837,7 @@ export class AdbrowserClient {
     }): Promise<{
       profile_id: string;
       profile_no: number;
+      display_no?: number;
       session_id: string;
       pid: number;
       debug_port: number;
@@ -10981,7 +11162,7 @@ export class AdbrowserClient {
   }
 
   /**
-   * Mehrere Proxys prüfen (höchstens 5 gleichzeitig)
+   * Mehrere Proxys prüfen (höchstens 16 gleichzeitig)
    *
    * `POST /api/v1/proxies/batch/test`
    */
@@ -11662,6 +11843,7 @@ export class AdbrowserClient {
       items: ({
         profile_id: string;
         profile_no: number;
+        display_no?: number;
         session_id: string;
         pid: number;
         debug_port: number;
@@ -11697,6 +11879,111 @@ export class AdbrowserClient {
   }
 
   /**
+   * Browserdaten mehrerer gestoppter Profile löschen
+   *
+   * `POST /api/v1/runtime/batch/cache/clear`
+   */
+  postRuntimeBatchCacheClear(body: {
+      ids: string[];
+      types: ("cookies" | "local_storage" | "indexed_db" | "service_workers" | "history" | "passwords" | "bookmarks" | "extensions" | "extension_data" | "cache")[];
+    }): Promise<{
+      succeeded: number;
+      failed: number;
+      results: ({
+        id: string;
+        ok: boolean;
+        removed: string[];
+        error: {
+          code: string;
+          message: string;
+        } | null;
+      })[];
+    }> {
+    return this.request('POST', `/api/v1/runtime/batch/cache/clear`, undefined, body);
+  }
+
+  /**
+   * Mehrere Profile neu starten
+   *
+   * `POST /api/v1/runtime/batch/restart`
+   */
+  postRuntimeBatchRestart(body: {
+      operation_id?: string;
+      retry_failed?: boolean;
+      ids: string[];
+      force?: boolean;
+      automation?: boolean;
+      headless?: boolean;
+      info_page_language?: "de" | "en";
+      skip_proxy_check?: boolean;
+    }): Promise<{
+      succeeded: number;
+      failed: number;
+      results: ({
+        id: string;
+        ok: boolean;
+        changed?: boolean;
+        error: {
+          code: string;
+          message: string;
+        } | null;
+        session: {
+          profile_id: string;
+          profile_no: number;
+          display_no?: number;
+          session_id: string;
+          pid: number;
+          debug_port: number;
+          ws_endpoint: string;
+          http: string;
+          webdriver: null | string;
+          kernel: {
+            engine: string;
+            version: string;
+            build: string;
+            source: string;
+          };
+          relay_port: null | number;
+          exit_ip: null | string;
+          proxy_country: null | string;
+          timezone: null | string;
+          languages: string[];
+          started_at: number;
+          timings?: {
+            request_id: null | string;
+            profile_id: string;
+            pid: null | number;
+            outcome: "started" | "failed" | "cancelled";
+            total_ms: number;
+            phases: {
+              api_request?: number;
+              waiting_for_data?: number;
+              waiting_for_capacity?: number;
+              queued?: number;
+              checking_account?: number;
+              preparing_profile?: number;
+              unlocking_profile?: number;
+              preparing_browser?: number;
+              maintenance_session?: number;
+              checking_connection?: number;
+              authorizing_start?: number;
+              launching_browser?: number;
+              waiting_for_window?: number;
+              connecting_debugger?: number;
+              finalizing_start?: number;
+              cleanup?: number;
+              response?: number;
+            };
+            failed_phase?: string;
+            error_code?: string;
+          };
+        } | null;
+      })[];
+    }> {
+    return this.request('POST', `/api/v1/runtime/batch/restart`, undefined, body);
+  }
+
+  /**
    * Mehrere Profile starten (Warteschlange, Parallelität laut Einstellung)
    *
    * `POST /api/v1/runtime/batch/start`
@@ -11723,6 +12010,7 @@ export class AdbrowserClient {
         session: {
           profile_id: string;
           profile_no: number;
+          display_no?: number;
           session_id: string;
           pid: number;
           debug_port: number;
@@ -11802,7 +12090,7 @@ export class AdbrowserClient {
   }
 
   /**
-   * /api/v1/runtime/once
+   * Aktive temporäre Browser-Sitzungen des aktuellen Tokens auflisten
    *
    * `GET /api/v1/runtime/once`
    */
@@ -11904,17 +12192,46 @@ export class AdbrowserClient {
       duration_seconds?: number;
       auto_close?: boolean;
       headless?: boolean;
+      urls?: string[];
+      cookies?: unknown;
+      cookies_format?: "auto" | "json" | "netscape" | "header" | "storage_state" | "base64";
+      stop_on_disconnect?: boolean;
+      disconnect_grace_seconds?: number;
+      skip_proxy_check?: boolean;
     }): Promise<unknown> {
     return this.request('POST', `/api/v1/runtime/once`, undefined, body);
   }
 
   /**
-   * /api/v1/runtime/once/{id}
+   * Temporäre Browser-Sitzung sofort beenden und Daten entfernen
    *
    * `DELETE /api/v1/runtime/once/{id}`
    */
   deleteRuntimeOnceId(id: string): Promise<unknown> {
     return this.request('DELETE', `/api/v1/runtime/once/${encodeURIComponent(String(id))}`, undefined, undefined);
+  }
+
+  /**
+   * Alle laufenden Profile beenden
+   *
+   * `POST /api/v1/runtime/stop-all`
+   */
+  postRuntimeStopAll(body: {
+      force?: boolean;
+    }): Promise<{
+      stopped: number;
+      failed: number;
+      results: ({
+        id: string;
+        ok: boolean;
+        changed?: boolean;
+        error: {
+          code: string;
+          message: string;
+        } | null;
+      })[];
+    }> {
+    return this.request('POST', `/api/v1/runtime/stop-all`, undefined, body);
   }
 
   /**
@@ -12272,6 +12589,26 @@ export class AdbrowserClient {
       pending_restore: boolean;
     }> {
     return this.request('GET', `/api/v1/system/diagnostics`, undefined, undefined);
+  }
+
+  /**
+   * Speicherverbrauch nach Bereichen (Profile, Kerne, Snapshots, Papierkorb, Protokolle, Datenbank) abrufen
+   *
+   * `GET /api/v1/system/disk`
+   */
+  getSystemDisk(): Promise<{
+      profiles_bytes: number;
+      kernels_bytes: number;
+      snapshots_bytes: number;
+      trash_bytes: number;
+      logs_bytes: number;
+      db_bytes: number;
+      extensions_bytes: number;
+      exports_bytes: number;
+      total_bytes: number;
+      free_bytes: number | null;
+    }> {
+    return this.request('GET', `/api/v1/system/disk`, undefined, undefined);
   }
 
   /**
@@ -12776,7 +13113,7 @@ export class AdbrowserClient {
   }
 
   /**
-   * /api/v1/team/group-vaults/sync
+   * Synchronisierungsstatus verknüpfter Team-Gruppentresore abrufen
    *
    * `GET /api/v1/team/group-vaults/sync`
    */
@@ -12785,7 +13122,7 @@ export class AdbrowserClient {
   }
 
   /**
-   * /api/v1/team/group-vaults/sync/{id}
+   * Automatische Synchronisierung eines Team-Gruppentresors deaktivieren
    *
    * `DELETE /api/v1/team/group-vaults/sync/{id}`
    */
@@ -14642,7 +14979,7 @@ export class AdbrowserClient {
       name: string;
       kind?: "native" | "mcp" | "compat";
       scope_set?: "full" | "scripts" | "mcp";
-      scopes?: ("profiles:read" | "profiles:write" | "profiles:delete" | "runtime:control" | "proxies:read" | "proxies:write" | "secrets:read" | "secrets:totp" | "cookies:read" | "cookies:write" | "extensions:write" | "kernels:manage" | "trash:manage" | "rpa:run" | "rpa:write" | "sync:control" | "settings:write" | "audit:read" | "admin")[];
+      scopes?: ("profiles:read" | "profiles:write" | "profiles:delete" | "runtime:control" | "proxies:read" | "proxies:write" | "secrets:read" | "secrets:totp" | "cookies:read" | "cookies:write" | "extensions:write" | "kernels:manage" | "trash:manage" | "rpa:run" | "rpa:write" | "sync:control" | "settings:write" | "audit:read" | "team:read" | "admin")[];
       expires_at?: number | null;
     }): Promise<{
       token: string;
@@ -15138,6 +15475,7 @@ export class AdbrowserClient {
       results: ({
         profile_id: string;
         profile_no: null | number;
+        display_no?: null | number;
         ok: boolean;
         error: null | string;
         display_id: null | number;
@@ -15296,7 +15634,30 @@ export class AdbrowserClient {
   }
 
   /**
-   * Position und Größe eines Profilfensters setzen oder es minimieren bzw. maximieren
+   * Fenster einzelner oder aller laufenden Profile einblenden, ausblenden, fokussieren oder wiederherstellen
+   *
+   * `POST /api/v1/windows/visibility`
+   */
+  postWindowsVisibility(body: {
+      action: "show" | "hide" | "focus" | "normal";
+      profile_id?: string;
+      profile_ids?: string[];
+    }): Promise<{
+      action: string;
+      succeeded: number;
+      failed: number;
+      results: ({
+        profile_id: string;
+        display_no: null | number;
+        ok: boolean;
+        error: null | string;
+      })[];
+    }> {
+    return this.request('POST', `/api/v1/windows/visibility`, undefined, body);
+  }
+
+  /**
+   * Position und Größe eines Profilfensters setzen oder es minimieren, maximieren bzw. wiederherstellen
    *
    * `POST /api/v1/windows/{id}/bounds`
    */
@@ -15305,8 +15666,10 @@ export class AdbrowserClient {
       y: number;
       width: number;
       height: number;
+      focus?: boolean;
     } | {
-      state: "minimized" | "maximized";
+      state: "normal" | "minimized" | "maximized";
+      focus?: boolean;
     }): Promise<{
       ok: boolean;
     }> {

@@ -1,4 +1,4 @@
-// Automatisch erzeugt aus der OpenAPI-Datei der TabGecko Local API 0.7.19. Nicht von Hand ändern.
+// Automatisch erzeugt aus der OpenAPI-Datei der TabGecko Local API 0.7.20. Nicht von Hand ändern.
 #nullable enable
 using System;
 using System.Collections;
@@ -34,13 +34,15 @@ public sealed class AdbrowserClient : IDisposable
 {
     private readonly HttpClient _http;
     private readonly bool _ownsHttp;
+    private readonly Uri _baseUri;
+    private readonly AuthenticationHeaderValue _auth;
 
     public AdbrowserClient(string token, string baseUrl = "http://127.0.0.1:47300", HttpClient? http = null)
     {
         _ownsHttp = http is null;
         _http = http ?? new HttpClient { Timeout = TimeSpan.FromMinutes(2) };
-        _http.BaseAddress = new Uri(baseUrl.TrimEnd('/') + "/");
-        _http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        _baseUri = new Uri(baseUrl.TrimEnd('/') + "/");
+        _auth = new AuthenticationHeaderValue("Bearer", token);
     }
 
     public void Dispose()
@@ -73,7 +75,8 @@ public sealed class AdbrowserClient : IDisposable
         var url = path.TrimStart('/');
         if (query is { Count: > 0 })
             url += "?" + string.Join("&", query.Select(p => Uri.EscapeDataString(p.Key) + "=" + Uri.EscapeDataString(p.Value)));
-        using var request = new HttpRequestMessage(method, url);
+        using var request = new HttpRequestMessage(method, new Uri(_baseUri, url));
+        request.Headers.Authorization = _auth;
         if (body is not null || method == HttpMethod.Post || method == HttpMethod.Put || method == HttpMethod.Patch)
             request.Content = new StringContent(body is null ? "" : JsonSerializer.Serialize(body), Encoding.UTF8, "application/json");
         using var response = await _http.SendAsync(request, cancellationToken).ConfigureAwait(false);
@@ -116,7 +119,7 @@ public sealed class AdbrowserClient : IDisposable
         SendAsync(HttpMethod.Get, $"/api/v1/audit", Query(("category", category), ("from", from), ("to", to), ("action", action), ("source", source), ("actor_type", actorType), ("entity_id", entityId), ("entity_no", entityNo), ("result", result), ("search", search), ("request_id", requestId), ("before_seq", beforeSeq), ("limit", limit)), null, cancellationToken);
 
     /// <summary>Audit-Log als CSV oder JSONL exportieren (Filter wie bei der Liste) (<c>GET /api/v1/audit/export</c>)</summary>
-    public Task<JsonElement> GetAuditExportAsync(string? category = null, long? from = null, long? to = null, string? action = null, string? source = null, string? actorType = null, string? entityId = null, long? entityNo = null, string? result = null, string? search = null, string? requestId = null, string? format = null, CancellationToken cancellationToken = default) =>
+    public Task<JsonElement> GetAuditExportAsync(string format, string? category = null, long? from = null, long? to = null, string? action = null, string? source = null, string? actorType = null, string? entityId = null, long? entityNo = null, string? result = null, string? search = null, string? requestId = null, CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Get, $"/api/v1/audit/export", Query(("category", category), ("from", from), ("to", to), ("action", action), ("source", source), ("actor_type", actorType), ("entity_id", entityId), ("entity_no", entityNo), ("result", result), ("search", search), ("request_id", requestId), ("format", format)), null, cancellationToken);
 
     /// <summary>Hash-Kette und Tagesanker prüfen; meldet die erste Abweichung (<c>GET /api/v1/audit/verify</c>)</summary>
@@ -131,6 +134,10 @@ public sealed class AdbrowserClient : IDisposable
     public Task<JsonElement> PutAutomationBrowsersZenrowsAsync(object body, CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Put, $"/api/v1/automation/browsers/zenrows", null, body, cancellationToken);
 
+    /// <summary>Cookie-Roboter ausführen: Profile optional headless öffnen, Zieladressen mit Scrollen und Verweildauer besuchen und Cookies speichern (<c>POST /api/v1/automation/cookie-robot/run</c>)</summary>
+    public Task<JsonElement> PostAutomationCookieRobotRunAsync(object body, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Post, $"/api/v1/automation/cookie-robot/run", null, body, cancellationToken);
+
     /// <summary>RPA-Dateien auflisten (<c>GET /api/v1/automation/files</c>)</summary>
     public Task<JsonElement> GetAutomationFilesAsync(CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Get, $"/api/v1/automation/files", null, null, cancellationToken);
@@ -140,7 +147,7 @@ public sealed class AdbrowserClient : IDisposable
         SendAsync(HttpMethod.Post, $"/api/v1/automation/files", null, body, cancellationToken);
 
     /// <summary>Eine RPA-Datei exportieren (<c>GET /api/v1/automation/files/content</c>)</summary>
-    public Task<JsonElement> GetAutomationFilesContentAsync(string? name = null, CancellationToken cancellationToken = default) =>
+    public Task<JsonElement> GetAutomationFilesContentAsync(string name, CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Get, $"/api/v1/automation/files/content", Query(("name", name)), null, cancellationToken);
 
     /// <summary>Globale RPA-Variablen ohne Werte auflisten (<c>GET /api/v1/automation/globals</c>)</summary>
@@ -156,7 +163,7 @@ public sealed class AdbrowserClient : IDisposable
         SendAsync(HttpMethod.Put, $"/api/v1/automation/globals/{Uri.EscapeDataString(name.ToString(CultureInfo.InvariantCulture))}", null, body, cancellationToken);
 
     /// <summary>Globale RPA-Variable mit Versionsprüfung löschen (<c>DELETE /api/v1/automation/globals/{name}</c>)</summary>
-    public Task<JsonElement> DeleteAutomationGlobalsNameAsync(string name, long? expectedRevision = null, CancellationToken cancellationToken = default) =>
+    public Task<JsonElement> DeleteAutomationGlobalsNameAsync(string name, long expectedRevision, CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Delete, $"/api/v1/automation/globals/{Uri.EscapeDataString(name.ToString(CultureInfo.InvariantCulture))}", Query(("expected_revision", expectedRevision)), null, cancellationToken);
 
     /// <summary>Ablaufgruppen mit Anzahl (<c>GET /api/v1/automation/groups</c>)</summary>
@@ -444,11 +451,11 @@ public sealed class AdbrowserClient : IDisposable
         SendAsync(HttpMethod.Put, $"/api/v1/editor-drafts/{Uri.EscapeDataString(kind.ToString(CultureInfo.InvariantCulture))}/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}", null, body, cancellationToken);
 
     /// <summary>Eigenen Entwurf mit Versionsprüfung verwerfen (<c>DELETE /api/v1/editor-drafts/{kind}/{id}</c>)</summary>
-    public Task<JsonElement> DeleteEditorDraftsKindIdAsync(string kind, string id, string? scope = null, long? revision = null, CancellationToken cancellationToken = default) =>
+    public Task<JsonElement> DeleteEditorDraftsKindIdAsync(string kind, string id, string scope, long revision, CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Delete, $"/api/v1/editor-drafts/{Uri.EscapeDataString(kind.ToString(CultureInfo.InvariantCulture))}/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}", Query(("scope", scope), ("revision", revision)), null, cancellationToken);
 
     /// <summary>Gruppen und Profile für eine Erweiterungszuweisung (<c>GET /api/v1/extension-assignments</c>)</summary>
-    public Task<JsonElement> GetExtensionAssignmentsAsync(string? engine = null, CancellationToken cancellationToken = default) =>
+    public Task<JsonElement> GetExtensionAssignmentsAsync(string engine, CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Get, $"/api/v1/extension-assignments", Query(("engine", engine)), null, cancellationToken);
 
     /// <summary>Standard-Erweiterungen und Einrichtungsvorlagen anzeigen (<c>GET /api/v1/extension-defaults</c>)</summary>
@@ -515,11 +522,11 @@ public sealed class AdbrowserClient : IDisposable
     public Task<JsonElement> PostExtensionsAsync(object body, CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Post, $"/api/v1/extensions", null, body, cancellationToken);
 
-    /// <summary>/api/v1/extensions/policy (<c>GET /api/v1/extensions/policy</c>)</summary>
+    /// <summary>Aktuelle Erweiterungsrichtlinie abrufen (<c>GET /api/v1/extensions/policy</c>)</summary>
     public Task<JsonElement> GetExtensionsPolicyAsync(CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Get, $"/api/v1/extensions/policy", null, null, cancellationToken);
 
-    /// <summary>/api/v1/extensions/policy (<c>PUT /api/v1/extensions/policy</c>)</summary>
+    /// <summary>Verwaltete Erweiterungsrichtlinie ein- oder ausschalten (<c>PUT /api/v1/extensions/policy</c>)</summary>
     public Task<JsonElement> PutExtensionsPolicyAsync(object body, CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Put, $"/api/v1/extensions/policy", null, body, cancellationToken);
 
@@ -527,11 +534,11 @@ public sealed class AdbrowserClient : IDisposable
     public Task<JsonElement> GetExtensionsStoreMetadataAsync(string? engine = null, CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Get, $"/api/v1/extensions/store-metadata", Query(("engine", engine)), null, cancellationToken);
 
-    /// <summary>/api/v1/extensions/versions/{id}/reinspect (<c>POST /api/v1/extensions/versions/{id}/reinspect</c>)</summary>
+    /// <summary>Erweiterungsversion erneut auf Sicherheits- und Manifestmerkmale prüfen (<c>POST /api/v1/extensions/versions/{id}/reinspect</c>)</summary>
     public Task<JsonElement> PostExtensionsVersionsIdReinspectAsync(string id, CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Post, $"/api/v1/extensions/versions/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/reinspect", null, null, cancellationToken);
 
-    /// <summary>/api/v1/extensions/versions/{id}/review (<c>POST /api/v1/extensions/versions/{id}/review</c>)</summary>
+    /// <summary>Erweiterungsversion freigeben oder Freigabe widerrufen (<c>POST /api/v1/extensions/versions/{id}/review</c>)</summary>
     public Task<JsonElement> PostExtensionsVersionsIdReviewAsync(string id, object body, CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Post, $"/api/v1/extensions/versions/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/review", null, body, cancellationToken);
 
@@ -567,7 +574,7 @@ public sealed class AdbrowserClient : IDisposable
     public Task<JsonElement> GetGeoAsync(CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Get, $"/api/v1/geo", null, null, cancellationToken);
 
-    /// <summary>/api/v1/geo/lookup (<c>POST /api/v1/geo/lookup</c>)</summary>
+    /// <summary>Land für eine IP-Adresse über die lokale IP-Geo-Datenbank nachschlagen (<c>POST /api/v1/geo/lookup</c>)</summary>
     public Task<JsonElement> PostGeoLookupAsync(object body, CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Post, $"/api/v1/geo/lookup", null, body, cancellationToken);
 
@@ -783,6 +790,10 @@ public sealed class AdbrowserClient : IDisposable
     public Task<JsonElement> PostProfilesBatchCookiesAsync(object body, CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Post, $"/api/v1/profiles/batch/cookies", null, body, cancellationToken);
 
+    /// <summary>Cookies mehrerer Profile einschließlich vorgemerkter Importe löschen (<c>POST /api/v1/profiles/batch/cookies/clear</c>)</summary>
+    public Task<JsonElement> PostProfilesBatchCookiesClearAsync(object body, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Post, $"/api/v1/profiles/batch/cookies/clear", null, body, cancellationToken);
+
     /// <summary>Cookies mehrerer Profile lesen (höchstens 100) und als ZIP mit einer Datei je Profil zurückgeben (<c>POST /api/v1/profiles/batch/cookies/export</c>)</summary>
     public Task<JsonElement> PostProfilesBatchCookiesExportAsync(object body, CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Post, $"/api/v1/profiles/batch/cookies/export", null, body, cancellationToken);
@@ -940,7 +951,7 @@ public sealed class AdbrowserClient : IDisposable
         SendAsync(HttpMethod.Post, $"/api/v1/profiles/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/encryption/rotate", Query(("operation_id", operationId)), body, cancellationToken);
 
     /// <summary>Bereitschaft einer laufenden Profilsitzung für externe Weblinks (<c>GET /api/v1/profiles/{id}/external-links</c>)</summary>
-    public Task<JsonElement> GetProfilesIdExternalLinksAsync(string id, string? sessionId = null, CancellationToken cancellationToken = default) =>
+    public Task<JsonElement> GetProfilesIdExternalLinksAsync(string id, string sessionId, CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Get, $"/api/v1/profiles/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/external-links", Query(("session_id", sessionId)), null, cancellationToken);
 
     /// <summary>Weblink in einer bestehenden Profilsitzung öffnen (<c>POST /api/v1/profiles/{id}/external-links</c>)</summary>
@@ -975,13 +986,29 @@ public sealed class AdbrowserClient : IDisposable
     public Task<JsonElement> PostProfilesIdKillAsync(string id, CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Post, $"/api/v1/profiles/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/kill", null, null, cancellationToken);
 
+    /// <summary>Local-Storage-Einträge für eine explizite Origin setzen oder ersetzen (<c>PUT /api/v1/profiles/{id}/local-storage</c>)</summary>
+    public Task<JsonElement> PutProfilesIdLocalStorageAsync(string id, object body, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Put, $"/api/v1/profiles/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/local-storage", null, body, cancellationToken);
+
+    /// <summary>Local Storage für explizite Origins leeren (<c>DELETE /api/v1/profiles/{id}/local-storage</c>)</summary>
+    public Task<JsonElement> DeleteProfilesIdLocalStorageAsync(string id, object body, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Delete, $"/api/v1/profiles/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/local-storage", null, body, cancellationToken);
+
     /// <summary>Local Storage für explizite Origins ohne Abruf der Webseiten exportieren (<c>POST /api/v1/profiles/{id}/local-storage/export</c>)</summary>
     public Task<JsonElement> PostProfilesIdLocalStorageExportAsync(string id, object body, CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Post, $"/api/v1/profiles/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/local-storage/export", null, body, cancellationToken);
 
+    /// <summary>Offene Tabs (target_id, type, title, url) eines laufenden Profils abrufen (<c>GET /api/v1/profiles/{id}/pages</c>)</summary>
+    public Task<JsonElement> GetProfilesIdPagesAsync(string id, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Get, $"/api/v1/profiles/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/pages", null, null, cancellationToken);
+
     /// <summary>Gespeicherte Profilverbindung ohne Browserstart prüfen; Ausgangs-IP und Land bei unveränderter Konfiguration speichern (<c>POST /api/v1/profiles/{id}/proxy/test</c>)</summary>
     public Task<JsonElement> PostProfilesIdProxyTestAsync(string id, object body, string? ipChecker = null, bool? detectProtocol = null, CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Post, $"/api/v1/profiles/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/proxy/test", Query(("ip_checker", ipChecker), ("detect_protocol", detectProtocol)), body, cancellationToken);
+
+    /// <summary>Profil neu starten (laufende Sitzung beenden und anschließend neu öffnen) (<c>POST /api/v1/profiles/{id}/restart</c>)</summary>
+    public Task<JsonElement> PostProfilesIdRestartAsync(string id, object body, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Post, $"/api/v1/profiles/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/restart", null, body, cancellationToken);
 
     /// <summary>Laufzeitstatus eines Profils (<c>GET /api/v1/profiles/{id}/runtime</c>)</summary>
     public Task<JsonElement> GetProfilesIdRuntimeAsync(string id, CancellationToken cancellationToken = default) =>
@@ -1039,7 +1066,7 @@ public sealed class AdbrowserClient : IDisposable
     public Task<JsonElement> PostProxiesBatchGroupAsync(object body, CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Post, $"/api/v1/proxies/batch/group", null, body, cancellationToken);
 
-    /// <summary>Mehrere Proxys prüfen (höchstens 5 gleichzeitig) (<c>POST /api/v1/proxies/batch/test</c>)</summary>
+    /// <summary>Mehrere Proxys prüfen (höchstens 16 gleichzeitig) (<c>POST /api/v1/proxies/batch/test</c>)</summary>
     public Task<JsonElement> PostProxiesBatchTestAsync(object body, CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Post, $"/api/v1/proxies/batch/test", null, body, cancellationToken);
 
@@ -1119,6 +1146,14 @@ public sealed class AdbrowserClient : IDisposable
     public Task<JsonElement> GetRuntimeAsync(CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Get, $"/api/v1/runtime", null, null, cancellationToken);
 
+    /// <summary>Browserdaten mehrerer gestoppter Profile löschen (<c>POST /api/v1/runtime/batch/cache/clear</c>)</summary>
+    public Task<JsonElement> PostRuntimeBatchCacheClearAsync(object body, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Post, $"/api/v1/runtime/batch/cache/clear", null, body, cancellationToken);
+
+    /// <summary>Mehrere Profile neu starten (<c>POST /api/v1/runtime/batch/restart</c>)</summary>
+    public Task<JsonElement> PostRuntimeBatchRestartAsync(object body, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Post, $"/api/v1/runtime/batch/restart", null, body, cancellationToken);
+
     /// <summary>Mehrere Profile starten (Warteschlange, Parallelität laut Einstellung) (<c>POST /api/v1/runtime/batch/start</c>)</summary>
     public Task<JsonElement> PostRuntimeBatchStartAsync(object body, CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Post, $"/api/v1/runtime/batch/start", null, body, cancellationToken);
@@ -1127,7 +1162,7 @@ public sealed class AdbrowserClient : IDisposable
     public Task<JsonElement> PostRuntimeBatchStopAsync(object body, CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Post, $"/api/v1/runtime/batch/stop", null, body, cancellationToken);
 
-    /// <summary>/api/v1/runtime/once (<c>GET /api/v1/runtime/once</c>)</summary>
+    /// <summary>Aktive temporäre Browser-Sitzungen des aktuellen Tokens auflisten (<c>GET /api/v1/runtime/once</c>)</summary>
     public Task<JsonElement> GetRuntimeOnceAsync(CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Get, $"/api/v1/runtime/once", null, null, cancellationToken);
 
@@ -1135,12 +1170,16 @@ public sealed class AdbrowserClient : IDisposable
     public Task<JsonElement> PostRuntimeOnceAsync(object body, CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Post, $"/api/v1/runtime/once", null, body, cancellationToken);
 
-    /// <summary>/api/v1/runtime/once/{id} (<c>DELETE /api/v1/runtime/once/{id}</c>)</summary>
+    /// <summary>Temporäre Browser-Sitzung sofort beenden und Daten entfernen (<c>DELETE /api/v1/runtime/once/{id}</c>)</summary>
     public Task<JsonElement> DeleteRuntimeOnceIdAsync(string id, CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Delete, $"/api/v1/runtime/once/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}", null, null, cancellationToken);
 
+    /// <summary>Alle laufenden Profile beenden (<c>POST /api/v1/runtime/stop-all</c>)</summary>
+    public Task<JsonElement> PostRuntimeStopAllAsync(object body, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Post, $"/api/v1/runtime/stop-all", null, body, cancellationToken);
+
     /// <summary>Profile, Gruppen und Abläufe gemeinsam suchen (<c>GET /api/v1/search</c>)</summary>
-    public Task<JsonElement> GetSearchAsync(string? q = null, long? limit = null, CancellationToken cancellationToken = default) =>
+    public Task<JsonElement> GetSearchAsync(string q, long? limit = null, CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Get, $"/api/v1/search", Query(("q", q), ("limit", limit)), null, cancellationToken);
 
     /// <summary>Aufbewahrung des Audit-Logs (<c>GET /api/v1/settings/audit</c>)</summary>
@@ -1227,6 +1266,10 @@ public sealed class AdbrowserClient : IDisposable
     public Task<JsonElement> GetSystemDiagnosticsAsync(CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Get, $"/api/v1/system/diagnostics", null, null, cancellationToken);
 
+    /// <summary>Speicherverbrauch nach Bereichen (Profile, Kerne, Snapshots, Papierkorb, Protokolle, Datenbank) abrufen (<c>GET /api/v1/system/disk</c>)</summary>
+    public Task<JsonElement> GetSystemDiskAsync(CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Get, $"/api/v1/system/disk", null, null, cancellationToken);
+
     /// <summary>Auslastung von Rechner, Core und laufenden Profilen der letzten zehn Minuten abrufen (<c>GET /api/v1/system/load</c>)</summary>
     public Task<JsonElement> GetSystemLoadAsync(CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Get, $"/api/v1/system/load", null, null, cancellationToken);
@@ -1291,11 +1334,11 @@ public sealed class AdbrowserClient : IDisposable
     public Task<JsonElement> GetTeamGroupVaultsAsync(CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Get, $"/api/v1/team/group-vaults", null, null, cancellationToken);
 
-    /// <summary>/api/v1/team/group-vaults/sync (<c>GET /api/v1/team/group-vaults/sync</c>)</summary>
+    /// <summary>Synchronisierungsstatus verknüpfter Team-Gruppentresore abrufen (<c>GET /api/v1/team/group-vaults/sync</c>)</summary>
     public Task<JsonElement> GetTeamGroupVaultsSyncAsync(CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Get, $"/api/v1/team/group-vaults/sync", null, null, cancellationToken);
 
-    /// <summary>/api/v1/team/group-vaults/sync/{id} (<c>DELETE /api/v1/team/group-vaults/sync/{id}</c>)</summary>
+    /// <summary>Automatische Synchronisierung eines Team-Gruppentresors deaktivieren (<c>DELETE /api/v1/team/group-vaults/sync/{id}</c>)</summary>
     public Task<JsonElement> DeleteTeamGroupVaultsSyncIdAsync(string id, CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Delete, $"/api/v1/team/group-vaults/sync/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}", null, null, cancellationToken);
 
@@ -1472,11 +1515,11 @@ public sealed class AdbrowserClient : IDisposable
         SendAsync(HttpMethod.Post, $"/api/v1/team/profiles/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/transfer", null, body, cancellationToken);
 
     /// <summary>Cookies, Dateien und Einstellungen vor der Übertragung vergleichen (<c>GET /api/v1/team/profiles/{id}/transfer-comparison</c>)</summary>
-    public Task<JsonElement> GetTeamProfilesIdTransferComparisonAsync(string id, string? direction = null, string? scope = null, CancellationToken cancellationToken = default) =>
+    public Task<JsonElement> GetTeamProfilesIdTransferComparisonAsync(string id, string direction, string? scope = null, CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Get, $"/api/v1/team/profiles/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/transfer-comparison", Query(("direction", direction), ("scope", scope)), null, cancellationToken);
 
     /// <summary>Datenumfang und Versionen vor einer Profilübertragung prüfen (<c>GET /api/v1/team/profiles/{id}/transfer-preview</c>)</summary>
-    public Task<JsonElement> GetTeamProfilesIdTransferPreviewAsync(string id, string? direction = null, string? scope = null, CancellationToken cancellationToken = default) =>
+    public Task<JsonElement> GetTeamProfilesIdTransferPreviewAsync(string id, string direction, string? scope = null, CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Get, $"/api/v1/team/profiles/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/transfer-preview", Query(("direction", direction), ("scope", scope)), null, cancellationToken);
 
     /// <summary>Noch nicht übernommene Teamübertragung abbrechen (<c>POST /api/v1/team/profiles/{id}/transfer/cancel</c>)</summary>
@@ -1496,7 +1539,7 @@ public sealed class AdbrowserClient : IDisposable
         SendAsync(HttpMethod.Get, $"/api/v1/team/profiles/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/versions", Query(("before", before)), null, cancellationToken);
 
     /// <summary>Frühere Cloud-Versionen löschen und aktuellen Stand behalten (<c>DELETE /api/v1/team/profiles/{id}/versions</c>)</summary>
-    public Task<JsonElement> DeleteTeamProfilesIdVersionsAsync(string id, long? baseVersion = null, CancellationToken cancellationToken = default) =>
+    public Task<JsonElement> DeleteTeamProfilesIdVersionsAsync(string id, long baseVersion, CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Delete, $"/api/v1/team/profiles/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/versions", Query(("base_version", baseVersion)), null, cancellationToken);
 
     /// <summary>Alte Serverversion einer Team-Freigabe löschen (<c>DELETE /api/v1/team/profiles/{id}/versions/{version}</c>)</summary>
@@ -1663,7 +1706,11 @@ public sealed class AdbrowserClient : IDisposable
     public Task<JsonElement> PostWindowsUniformAsync(object body, CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Post, $"/api/v1/windows/uniform", null, body, cancellationToken);
 
-    /// <summary>Position und Größe eines Profilfensters setzen oder es minimieren bzw. maximieren (<c>POST /api/v1/windows/{id}/bounds</c>)</summary>
+    /// <summary>Fenster einzelner oder aller laufenden Profile einblenden, ausblenden, fokussieren oder wiederherstellen (<c>POST /api/v1/windows/visibility</c>)</summary>
+    public Task<JsonElement> PostWindowsVisibilityAsync(object body, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Post, $"/api/v1/windows/visibility", null, body, cancellationToken);
+
+    /// <summary>Position und Größe eines Profilfensters setzen oder es minimieren, maximieren bzw. wiederherstellen (<c>POST /api/v1/windows/{id}/bounds</c>)</summary>
     public Task<JsonElement> PostWindowsIdBoundsAsync(string id, object body, CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Post, $"/api/v1/windows/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/bounds", null, body, cancellationToken);
 }

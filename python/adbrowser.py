@@ -1,4 +1,4 @@
-# Automatisch erzeugt aus der OpenAPI-Datei der TabGecko Local API 0.7.19. Nicht von Hand ändern.
+# Automatisch erzeugt aus der OpenAPI-Datei der TabGecko Local API 0.7.20. Nicht von Hand ändern.
 """Python-Client für die TabGecko Local API (nur Standardbibliothek)."""
 
 import json
@@ -100,6 +100,12 @@ class AdbrowserClient:
 
         PUT /api/v1/automation/browsers/zenrows"""
         return self._request("PUT", "/api/v1/automation/browsers/zenrows", None, body)
+
+    def post_automation_cookie_robot_run(self, body):
+        """Cookie-Roboter ausführen: Profile optional headless öffnen, Zieladressen mit Scrollen und Verweildauer besuchen und Cookies speichern
+
+        POST /api/v1/automation/cookie-robot/run"""
+        return self._request("POST", "/api/v1/automation/cookie-robot/run", None, body)
 
     def get_automation_files(self):
         """RPA-Dateien auflisten
@@ -678,13 +684,13 @@ class AdbrowserClient:
         return self._request("POST", "/api/v1/extensions", None, body)
 
     def get_extensions_policy(self):
-        """/api/v1/extensions/policy
+        """Aktuelle Erweiterungsrichtlinie abrufen
 
         GET /api/v1/extensions/policy"""
         return self._request("GET", "/api/v1/extensions/policy", None, None)
 
     def put_extensions_policy(self, body):
-        """/api/v1/extensions/policy
+        """Verwaltete Erweiterungsrichtlinie ein- oder ausschalten
 
         PUT /api/v1/extensions/policy"""
         return self._request("PUT", "/api/v1/extensions/policy", None, body)
@@ -696,13 +702,13 @@ class AdbrowserClient:
         return self._request("GET", "/api/v1/extensions/store-metadata", {"engine": engine}, None)
 
     def post_extensions_versions_id_reinspect(self, id):
-        """/api/v1/extensions/versions/{id}/reinspect
+        """Erweiterungsversion erneut auf Sicherheits- und Manifestmerkmale prüfen
 
         POST /api/v1/extensions/versions/{id}/reinspect"""
         return self._request("POST", "/api/v1/extensions/versions/" + _q(id) + "/reinspect", None, None)
 
     def post_extensions_versions_id_review(self, id, body):
-        """/api/v1/extensions/versions/{id}/review
+        """Erweiterungsversion freigeben oder Freigabe widerrufen
 
         POST /api/v1/extensions/versions/{id}/review"""
         return self._request("POST", "/api/v1/extensions/versions/" + _q(id) + "/review", None, body)
@@ -756,7 +762,7 @@ class AdbrowserClient:
         return self._request("GET", "/api/v1/geo", None, None)
 
     def post_geo_lookup(self, body):
-        """/api/v1/geo/lookup
+        """Land für eine IP-Adresse über die lokale IP-Geo-Datenbank nachschlagen
 
         POST /api/v1/geo/lookup"""
         return self._request("POST", "/api/v1/geo/lookup", None, body)
@@ -1079,6 +1085,12 @@ class AdbrowserClient:
         POST /api/v1/profiles/batch/cookies"""
         return self._request("POST", "/api/v1/profiles/batch/cookies", None, body)
 
+    def post_profiles_batch_cookies_clear(self, body):
+        """Cookies mehrerer Profile einschließlich vorgemerkter Importe löschen
+
+        POST /api/v1/profiles/batch/cookies/clear"""
+        return self._request("POST", "/api/v1/profiles/batch/cookies/clear", None, body)
+
     def post_profiles_batch_cookies_export(self, body):
         """Cookies mehrerer Profile lesen (höchstens 100) und als ZIP mit einer Datei je Profil zurückgeben
 
@@ -1367,17 +1379,41 @@ class AdbrowserClient:
         POST /api/v1/profiles/{id}/kill"""
         return self._request("POST", "/api/v1/profiles/" + _q(id) + "/kill", None, None)
 
+    def put_profiles_id_local_storage(self, id, body):
+        """Local-Storage-Einträge für eine explizite Origin setzen oder ersetzen
+
+        PUT /api/v1/profiles/{id}/local-storage"""
+        return self._request("PUT", "/api/v1/profiles/" + _q(id) + "/local-storage", None, body)
+
+    def delete_profiles_id_local_storage(self, id, body):
+        """Local Storage für explizite Origins leeren
+
+        DELETE /api/v1/profiles/{id}/local-storage"""
+        return self._request("DELETE", "/api/v1/profiles/" + _q(id) + "/local-storage", None, body)
+
     def post_profiles_id_local_storage_export(self, id, body):
         """Local Storage für explizite Origins ohne Abruf der Webseiten exportieren
 
         POST /api/v1/profiles/{id}/local-storage/export"""
         return self._request("POST", "/api/v1/profiles/" + _q(id) + "/local-storage/export", None, body)
 
+    def get_profiles_id_pages(self, id):
+        """Offene Tabs (target_id, type, title, url) eines laufenden Profils abrufen
+
+        GET /api/v1/profiles/{id}/pages"""
+        return self._request("GET", "/api/v1/profiles/" + _q(id) + "/pages", None, None)
+
     def post_profiles_id_proxy_test(self, id, body, *, ip_checker=None, detect_protocol=None):
         """Gespeicherte Profilverbindung ohne Browserstart prüfen; Ausgangs-IP und Land bei unveränderter Konfiguration speichern
 
         POST /api/v1/profiles/{id}/proxy/test"""
         return self._request("POST", "/api/v1/profiles/" + _q(id) + "/proxy/test", {"ip_checker": ip_checker, "detect_protocol": detect_protocol}, body)
+
+    def post_profiles_id_restart(self, id, body):
+        """Profil neu starten (laufende Sitzung beenden und anschließend neu öffnen)
+
+        POST /api/v1/profiles/{id}/restart"""
+        return self._request("POST", "/api/v1/profiles/" + _q(id) + "/restart", None, body)
 
     def get_profiles_id_runtime(self, id):
         """Laufzeitstatus eines Profils
@@ -1464,7 +1500,7 @@ class AdbrowserClient:
         return self._request("POST", "/api/v1/proxies/batch/group", None, body)
 
     def post_proxies_batch_test(self, body):
-        """Mehrere Proxys prüfen (höchstens 5 gleichzeitig)
+        """Mehrere Proxys prüfen (höchstens 16 gleichzeitig)
 
         POST /api/v1/proxies/batch/test"""
         return self._request("POST", "/api/v1/proxies/batch/test", None, body)
@@ -1583,6 +1619,18 @@ class AdbrowserClient:
         GET /api/v1/runtime"""
         return self._request("GET", "/api/v1/runtime", None, None)
 
+    def post_runtime_batch_cache_clear(self, body):
+        """Browserdaten mehrerer gestoppter Profile löschen
+
+        POST /api/v1/runtime/batch/cache/clear"""
+        return self._request("POST", "/api/v1/runtime/batch/cache/clear", None, body)
+
+    def post_runtime_batch_restart(self, body):
+        """Mehrere Profile neu starten
+
+        POST /api/v1/runtime/batch/restart"""
+        return self._request("POST", "/api/v1/runtime/batch/restart", None, body)
+
     def post_runtime_batch_start(self, body):
         """Mehrere Profile starten (Warteschlange, Parallelität laut Einstellung)
 
@@ -1596,7 +1644,7 @@ class AdbrowserClient:
         return self._request("POST", "/api/v1/runtime/batch/stop", None, body)
 
     def get_runtime_once(self):
-        """/api/v1/runtime/once
+        """Aktive temporäre Browser-Sitzungen des aktuellen Tokens auflisten
 
         GET /api/v1/runtime/once"""
         return self._request("GET", "/api/v1/runtime/once", None, None)
@@ -1608,10 +1656,16 @@ class AdbrowserClient:
         return self._request("POST", "/api/v1/runtime/once", None, body)
 
     def delete_runtime_once_id(self, id):
-        """/api/v1/runtime/once/{id}
+        """Temporäre Browser-Sitzung sofort beenden und Daten entfernen
 
         DELETE /api/v1/runtime/once/{id}"""
         return self._request("DELETE", "/api/v1/runtime/once/" + _q(id), None, None)
+
+    def post_runtime_stop_all(self, body):
+        """Alle laufenden Profile beenden
+
+        POST /api/v1/runtime/stop-all"""
+        return self._request("POST", "/api/v1/runtime/stop-all", None, body)
 
     def get_search(self, *, q, limit=None):
         """Profile, Gruppen und Abläufe gemeinsam suchen
@@ -1745,6 +1799,12 @@ class AdbrowserClient:
         GET /api/v1/system/diagnostics"""
         return self._request("GET", "/api/v1/system/diagnostics", None, None)
 
+    def get_system_disk(self):
+        """Speicherverbrauch nach Bereichen (Profile, Kerne, Snapshots, Papierkorb, Protokolle, Datenbank) abrufen
+
+        GET /api/v1/system/disk"""
+        return self._request("GET", "/api/v1/system/disk", None, None)
+
     def get_system_load(self):
         """Auslastung von Rechner, Core und laufenden Profilen der letzten zehn Minuten abrufen
 
@@ -1842,13 +1902,13 @@ class AdbrowserClient:
         return self._request("GET", "/api/v1/team/group-vaults", None, None)
 
     def get_team_group_vaults_sync(self):
-        """/api/v1/team/group-vaults/sync
+        """Synchronisierungsstatus verknüpfter Team-Gruppentresore abrufen
 
         GET /api/v1/team/group-vaults/sync"""
         return self._request("GET", "/api/v1/team/group-vaults/sync", None, None)
 
     def delete_team_group_vaults_sync_id(self, id):
-        """/api/v1/team/group-vaults/sync/{id}
+        """Automatische Synchronisierung eines Team-Gruppentresors deaktivieren
 
         DELETE /api/v1/team/group-vaults/sync/{id}"""
         return self._request("DELETE", "/api/v1/team/group-vaults/sync/" + _q(id), None, None)
@@ -2399,8 +2459,14 @@ class AdbrowserClient:
         POST /api/v1/windows/uniform"""
         return self._request("POST", "/api/v1/windows/uniform", None, body)
 
+    def post_windows_visibility(self, body):
+        """Fenster einzelner oder aller laufenden Profile einblenden, ausblenden, fokussieren oder wiederherstellen
+
+        POST /api/v1/windows/visibility"""
+        return self._request("POST", "/api/v1/windows/visibility", None, body)
+
     def post_windows_id_bounds(self, id, body):
-        """Position und Größe eines Profilfensters setzen oder es minimieren bzw. maximieren
+        """Position und Größe eines Profilfensters setzen oder es minimieren, maximieren bzw. wiederherstellen
 
         POST /api/v1/windows/{id}/bounds"""
         return self._request("POST", "/api/v1/windows/" + _q(id) + "/bounds", None, body)

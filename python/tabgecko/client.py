@@ -1,4 +1,4 @@
-# Automatisch erzeugt aus der OpenAPI-Datei der TabGecko Local API 0.7.19. Nicht von Hand ändern.
+# Automatisch erzeugt aus der OpenAPI-Datei der TabGecko Local API 0.7.20. Nicht von Hand ändern.
 """Python-Client für die TabGecko Local API (nur Standardbibliothek)."""
 
 import json
