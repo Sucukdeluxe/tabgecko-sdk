@@ -1,4 +1,4 @@
-# Automatisch erzeugt aus der OpenAPI-Datei der TabGecko Local API 0.7.25. Nicht von Hand ändern.
+# Automatisch erzeugt aus der OpenAPI-Datei der TabGecko Local API 0.7.26. Nicht von Hand ändern.
 """Python-Client für die TabGecko Local API (nur Standardbibliothek)."""
 
 import json
@@ -833,14 +833,14 @@ class AdbrowserClient:
         POST /api/v1/groups/{id}/accounts/browser-import/preview"""
         return self._request("POST", "/api/v1/groups/" + _q(id) + "/accounts/browser-import/preview", None, body)
 
-    def post_groups_id_accounts_export(self, id):
-        """Gruppenkonten einschließlich Passwörtern und TOTP-Schlüsseln exportieren
+    def post_groups_id_accounts_export(self, id, body):
+        """Gruppenkonten einschließlich Passwörtern und TOTP-Schlüsseln exportieren (mit Passwort AES-256-GCM + Argon2id verschlüsselt)
 
         POST /api/v1/groups/{id}/accounts/export"""
-        return self._request("POST", "/api/v1/groups/" + _q(id) + "/accounts/export", None, None)
+        return self._request("POST", "/api/v1/groups/" + _q(id) + "/accounts/export", None, body)
 
     def post_groups_id_accounts_import(self, id, body):
-        """Gruppenkonten importieren; bestehende Namen mit identischer Adresse und Benutzer bleiben erhalten
+        """Gruppenkonten importieren (Klartext oder AES-256-GCM + Argon2id verschlüsselt); bestehende Namen mit identischer Adresse und Benutzer bleiben erhalten
 
         POST /api/v1/groups/{id}/accounts/import"""
         return self._request("POST", "/api/v1/groups/" + _q(id) + "/accounts/import", None, body)
@@ -2254,6 +2254,24 @@ class AdbrowserClient:
 
         GET /api/v1/team/sessions"""
         return self._request("GET", "/api/v1/team/sessions", None, None)
+
+    def get_team_sharing(self):
+        """Geteilte Profilkennungen
+
+        GET /api/v1/team/sharing"""
+        return self._request("GET", "/api/v1/team/sharing", None, None)
+
+    def put_team_sharing(self, body):
+        """Profilauswahl eines Mitglieds einschränken
+
+        PUT /api/v1/team/sharing"""
+        return self._request("PUT", "/api/v1/team/sharing", None, body)
+
+    def get_team_sharing_kind_id(self, kind, id):
+        """Profilauswahl eines Teams
+
+        GET /api/v1/team/sharing/{kind}/{id}"""
+        return self._request("GET", "/api/v1/team/sharing/" + _q(kind) + "/" + _q(id), None, None)
 
     def post_team_synchronize(self):
         """Automatischen Cloud-Profilabgleich jetzt ausführen

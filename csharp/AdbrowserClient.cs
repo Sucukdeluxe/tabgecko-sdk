@@ -1,4 +1,4 @@
-// Automatisch erzeugt aus der OpenAPI-Datei der TabGecko Local API 0.7.25. Nicht von Hand ändern.
+// Automatisch erzeugt aus der OpenAPI-Datei der TabGecko Local API 0.7.26. Nicht von Hand ändern.
 #nullable enable
 using System;
 using System.Collections;
@@ -622,11 +622,11 @@ public sealed class AdbrowserClient : IDisposable
     public Task<JsonElement> PostGroupsIdAccountsBrowserImportPreviewAsync(string id, object body, CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Post, $"/api/v1/groups/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/accounts/browser-import/preview", null, body, cancellationToken);
 
-    /// <summary>Gruppenkonten einschließlich Passwörtern und TOTP-Schlüsseln exportieren (<c>POST /api/v1/groups/{id}/accounts/export</c>)</summary>
-    public Task<JsonElement> PostGroupsIdAccountsExportAsync(string id, CancellationToken cancellationToken = default) =>
-        SendAsync(HttpMethod.Post, $"/api/v1/groups/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/accounts/export", null, null, cancellationToken);
+    /// <summary>Gruppenkonten einschließlich Passwörtern und TOTP-Schlüsseln exportieren (mit Passwort AES-256-GCM + Argon2id verschlüsselt) (<c>POST /api/v1/groups/{id}/accounts/export</c>)</summary>
+    public Task<JsonElement> PostGroupsIdAccountsExportAsync(string id, object body, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Post, $"/api/v1/groups/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/accounts/export", null, body, cancellationToken);
 
-    /// <summary>Gruppenkonten importieren; bestehende Namen mit identischer Adresse und Benutzer bleiben erhalten (<c>POST /api/v1/groups/{id}/accounts/import</c>)</summary>
+    /// <summary>Gruppenkonten importieren (Klartext oder AES-256-GCM + Argon2id verschlüsselt); bestehende Namen mit identischer Adresse und Benutzer bleiben erhalten (<c>POST /api/v1/groups/{id}/accounts/import</c>)</summary>
     public Task<JsonElement> PostGroupsIdAccountsImportAsync(string id, object body, CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Post, $"/api/v1/groups/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/accounts/import", null, body, cancellationToken);
 
@@ -1569,6 +1569,18 @@ public sealed class AdbrowserClient : IDisposable
     /// <summary>Geräteübergreifende Profilbelegung gebündelt abrufen (<c>GET /api/v1/team/sessions</c>)</summary>
     public Task<JsonElement> GetTeamSessionsAsync(CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Get, $"/api/v1/team/sessions", null, null, cancellationToken);
+
+    /// <summary>Geteilte Profilkennungen (<c>GET /api/v1/team/sharing</c>)</summary>
+    public Task<JsonElement> GetTeamSharingAsync(CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Get, $"/api/v1/team/sharing", null, null, cancellationToken);
+
+    /// <summary>Profilauswahl eines Mitglieds einschränken (<c>PUT /api/v1/team/sharing</c>)</summary>
+    public Task<JsonElement> PutTeamSharingAsync(object body, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Put, $"/api/v1/team/sharing", null, body, cancellationToken);
+
+    /// <summary>Profilauswahl eines Teams (<c>GET /api/v1/team/sharing/{kind}/{id}</c>)</summary>
+    public Task<JsonElement> GetTeamSharingKindIdAsync(string kind, string id, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Get, $"/api/v1/team/sharing/{Uri.EscapeDataString(kind.ToString(CultureInfo.InvariantCulture))}/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}", null, null, cancellationToken);
 
     /// <summary>Automatischen Cloud-Profilabgleich jetzt ausführen (<c>POST /api/v1/team/synchronize</c>)</summary>
     public Task<JsonElement> PostTeamSynchronizeAsync(CancellationToken cancellationToken = default) =>

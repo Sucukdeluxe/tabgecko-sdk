@@ -3,5 +3,5 @@ from .client import AdbrowserClient, AdbrowserError
 TabGeckoClient = AdbrowserClient
 TabGeckoError = AdbrowserError
 
-__version__ = "0.7.25"
+__version__ = "0.7.26"
 __all__ = ["TabGeckoClient", "TabGeckoError", "AdbrowserClient", "AdbrowserError", "__version__"]

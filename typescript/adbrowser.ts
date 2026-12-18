@@ -1,4 +1,4 @@
-// Automatisch erzeugt aus der OpenAPI-Datei der TabGecko Local API 0.7.25. Nicht von Hand ändern.
+// Automatisch erzeugt aus der OpenAPI-Datei der TabGecko Local API 0.7.26. Nicht von Hand ändern.
 
 export interface AdbrowserClientOptions {
   token: string;
@@ -6976,11 +6976,13 @@ export class AdbrowserClient {
   }
 
   /**
-   * Gruppenkonten einschließlich Passwörtern und TOTP-Schlüsseln exportieren
+   * Gruppenkonten einschließlich Passwörtern und TOTP-Schlüsseln exportieren (mit Passwort AES-256-GCM + Argon2id verschlüsselt)
    *
    * `POST /api/v1/groups/{id}/accounts/export`
    */
-  postGroupsIdAccountsExport(id: string): Promise<{
+  postGroupsIdAccountsExport(id: string, body: {
+      password?: string;
+    }): Promise<{
       format: "adbr-group-accounts";
       version: 1;
       items: ({
@@ -6991,12 +6993,24 @@ export class AdbrowserClient {
         totp_secret?: string | null;
         notes?: string | null;
       })[];
+    } | {
+      format: "adbr-group-accounts-encrypted";
+      version: 1;
+      alg: "aes-256-gcm";
+      kdf: {
+        kdf: "argon2id13";
+        salt_b64: string;
+        mem_kib: 65536;
+        ops: number;
+      };
+      nonce_b64: string;
+      ciphertext_b64: string;
     }> {
-    return this.request('POST', `/api/v1/groups/${encodeURIComponent(String(id))}/accounts/export`, undefined, undefined);
+    return this.request('POST', `/api/v1/groups/${encodeURIComponent(String(id))}/accounts/export`, undefined, body);
   }
 
   /**
-   * Gruppenkonten importieren; bestehende Namen mit identischer Adresse und Benutzer bleiben erhalten
+   * Gruppenkonten importieren (Klartext oder AES-256-GCM + Argon2id verschlüsselt); bestehende Namen mit identischer Adresse und Benutzer bleiben erhalten
    *
    * `POST /api/v1/groups/{id}/accounts/import`
    */
@@ -7009,6 +7023,21 @@ export class AdbrowserClient {
         totp_secret?: string | null;
         notes?: string | null;
       })[];
+    } | {
+      encrypted: {
+        format: "adbr-group-accounts-encrypted";
+        version: 1;
+        alg: "aes-256-gcm";
+        kdf: {
+          kdf: "argon2id13";
+          salt_b64: string;
+          mem_kib: 65536;
+          ops: number;
+        };
+        nonce_b64: string;
+        ciphertext_b64: string;
+      };
+      password: string;
     }): Promise<{
       created: number;
       skipped: number;
@@ -12355,6 +12384,7 @@ export class AdbrowserClient {
       load_guard: boolean;
       background_priority: boolean;
       sync_standby: boolean;
+      taskbar_badge_style: "default" | "circle-ring" | "cutout-circle" | "squircle-bottom" | "tile-cutout";
     }> {
     return this.request('GET', `/api/v1/settings/runtime`, undefined, undefined);
   }
@@ -12375,6 +12405,7 @@ export class AdbrowserClient {
       load_guard?: boolean;
       background_priority?: boolean;
       sync_standby?: boolean;
+      taskbar_badge_style?: "default" | "circle-ring" | "cutout-circle" | "squircle-bottom" | "tile-cutout";
     }): Promise<{
       hardware_acceleration: null | boolean;
       download_directory: null | string;
@@ -12386,6 +12417,7 @@ export class AdbrowserClient {
       load_guard: boolean;
       background_priority: boolean;
       sync_standby: boolean;
+      taskbar_badge_style: "default" | "circle-ring" | "cutout-circle" | "squircle-bottom" | "tile-cutout";
     }> {
     return this.request('PUT', `/api/v1/settings/runtime`, undefined, body);
   }
@@ -14851,6 +14883,69 @@ export class AdbrowserClient {
       })[];
     }> {
     return this.request('GET', `/api/v1/team/sessions`, undefined, undefined);
+  }
+
+  /**
+   * Geteilte Profilkennungen
+   *
+   * `GET /api/v1/team/sharing`
+   */
+  getTeamSharing(): Promise<{
+      ids: string[];
+      recipients: {
+        member: string;
+        profiles: string[];
+      }[];
+    }> {
+    return this.request('GET', `/api/v1/team/sharing`, undefined, undefined);
+  }
+
+  /**
+   * Profilauswahl eines Mitglieds einschränken
+   *
+   * `PUT /api/v1/team/sharing`
+   */
+  putTeamSharing(body: {
+      group: boolean;
+      id: string;
+      member: string;
+      version: string;
+      future: boolean;
+      selected: string[];
+      expires: number | null;
+    }): Promise<{
+      version: string;
+      profiles: string[];
+      items: ({
+        member: string;
+        eligible: boolean;
+        available: string[];
+        selected: string[];
+        future: boolean;
+        expires: number | null;
+      })[];
+    }> {
+    return this.request('PUT', `/api/v1/team/sharing`, undefined, body);
+  }
+
+  /**
+   * Profilauswahl eines Teams
+   *
+   * `GET /api/v1/team/sharing/{kind}/{id}`
+   */
+  getTeamSharingKindId(kind: string, id: string): Promise<{
+      version: string;
+      profiles: string[];
+      items: ({
+        member: string;
+        eligible: boolean;
+        available: string[];
+        selected: string[];
+        future: boolean;
+        expires: number | null;
+      })[];
+    }> {
+    return this.request('GET', `/api/v1/team/sharing/${encodeURIComponent(String(kind))}/${encodeURIComponent(String(id))}`, undefined, undefined);
   }
 
   /**
