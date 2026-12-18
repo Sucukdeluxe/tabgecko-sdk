@@ -1,13 +1,19 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFramework Condition="'$(TabGeckoTargetFramework)' == ''">net8.0</TargetFramework>
+    <TargetFramework Condition="'$(TabGeckoTargetFramework)' != ''">$(TabGeckoTargetFramework)</TargetFramework>
+    <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
-    <Version>0.7.26</Version>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <PackageId>TabGecko.Sdk</PackageId>
-    <Description>Zero-dependency .NET 8 client for the TabGecko Local API.</Description>
+    <Version>0.7.27</Version>
+    <Authors>TabGecko</Authors>
+    <Description>Official C# SDK for the TabGecko Local API (zero external dependencies)</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
-    <PackageProjectUrl>https://tabgecko.com</PackageProjectUrl>
     <RepositoryUrl>https://github.com/Sucukdeluxe/tabgecko-sdk</RepositoryUrl>
   </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="TabGeckoClient.cs" />
+  </ItemGroup>
 </Project>

@@ -1,10 +1,10 @@
-// Automatisch erzeugt aus der OpenAPI-Datei der TabGecko Local API 0.7.26. Nicht von Hand ändern.
 #nullable enable
 using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text;
@@ -12,103 +12,376 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace Adbrowser.Sdk;
-
-public sealed class AdbrowserException : Exception
+namespace TabGecko.Sdk
 {
-    public AdbrowserException(int status, string code, string message, JsonElement? details, string? requestId = null) : base(message)
+    public class TabGeckoException : Exception
     {
-        Status = status;
-        Code = code;
-        Details = details;
-        RequestId = requestId;
-    }
-
-    public int Status { get; }
-    public string Code { get; }
-    public JsonElement? Details { get; }
-    public string? RequestId { get; }
-}
-
-public sealed class AdbrowserClient : IDisposable
-{
-    private readonly HttpClient _http;
-    private readonly bool _ownsHttp;
-    private readonly Uri _baseUri;
-    private readonly AuthenticationHeaderValue _auth;
-
-    public AdbrowserClient(string token, string baseUrl = "http://127.0.0.1:47300", HttpClient? http = null)
-    {
-        _ownsHttp = http is null;
-        _http = http ?? new HttpClient { Timeout = TimeSpan.FromMinutes(2) };
-        _baseUri = new Uri(baseUrl.TrimEnd('/') + "/");
-        _auth = new AuthenticationHeaderValue("Bearer", token);
-    }
-
-    public void Dispose()
-    {
-        if (_ownsHttp) _http.Dispose();
-    }
-
-    private static List<KeyValuePair<string, string>> Query(params (string Name, object? Value)[] values)
-    {
-        var list = new List<KeyValuePair<string, string>>();
-        foreach (var (name, value) in values)
+        public TabGeckoException(int status, string code, string message, JsonElement? details, string? requestId = null, TimeSpan? retryAfter = null) : base(message)
         {
-            if (value is null) continue;
-            if (value is string s) list.Add(new(name, s));
-            else if (value is bool b) list.Add(new(name, b ? "true" : "false"));
-            else if (value is IEnumerable items)
-                foreach (var item in items) list.Add(new(name, Convert.ToString(item, CultureInfo.InvariantCulture) ?? ""));
-            else list.Add(new(name, Convert.ToString(value, CultureInfo.InvariantCulture) ?? ""));
+            Status = status;
+            Code = code;
+            Details = details;
+            RequestId = requestId;
+            RetryAfter = retryAfter;
         }
-        return list;
+
+        public int Status { get; }
+        public string Code { get; }
+        public JsonElement? Details { get; }
+        public string? RequestId { get; }
+        public TimeSpan? RetryAfter { get; }
     }
 
-    private async Task<JsonElement> SendAsync(
-        HttpMethod method,
-        string path,
-        List<KeyValuePair<string, string>>? query,
-        object? body,
-        CancellationToken cancellationToken)
+    public sealed class ProfilesResource
     {
-        var url = path.TrimStart('/');
-        if (query is { Count: > 0 })
-            url += "?" + string.Join("&", query.Select(p => Uri.EscapeDataString(p.Key) + "=" + Uri.EscapeDataString(p.Value)));
-        using var request = new HttpRequestMessage(method, new Uri(_baseUri, url));
-        request.Headers.Authorization = _auth;
-        if (body is not null || method == HttpMethod.Post || method == HttpMethod.Put || method == HttpMethod.Patch)
-            request.Content = new StringContent(body is null ? "" : JsonSerializer.Serialize(body), Encoding.UTF8, "application/json");
-        using var response = await _http.SendAsync(request, cancellationToken).ConfigureAwait(false);
-        var text = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
-        JsonElement data = default;
-        if (!string.IsNullOrEmpty(text))
+        private readonly TabGeckoClient _client;
+        internal ProfilesResource(TabGeckoClient client) => _client = client;
+
+        public Task<JsonElement> ListAsync(string? search = null, string? groupId = null, long? limit = null, string? cursor = null, CancellationToken cancellationToken = default) =>
+            _client.SendInternalAsync(HttpMethod.Get, "/api/v1/profiles", TabGeckoClient.Query(("search", search), ("group_id", groupId), ("limit", limit), ("cursor", cursor)), null, cancellationToken);
+
+        public Task<JsonElement> GetAsync(string id, CancellationToken cancellationToken = default) =>
+            _client.SendInternalAsync(HttpMethod.Get, $"/api/v1/profiles/{Uri.EscapeDataString(id)}", null, null, cancellationToken);
+
+        public Task<JsonElement> GetByNoAsync(long no, CancellationToken cancellationToken = default) =>
+            _client.SendInternalAsync(HttpMethod.Get, $"/api/v1/profiles/by-no/{Uri.EscapeDataString(no.ToString(CultureInfo.InvariantCulture))}", null, null, cancellationToken);
+
+        public Task<JsonElement> CreateAsync(object body, CancellationToken cancellationToken = default) =>
+            _client.SendInternalAsync(HttpMethod.Post, "/api/v1/profiles", null, body, cancellationToken);
+
+        public Task<JsonElement> UpdateAsync(string id, object body, CancellationToken cancellationToken = default) =>
+            _client.SendInternalAsync(HttpMethod.Patch, $"/api/v1/profiles/{Uri.EscapeDataString(id)}", null, body, cancellationToken);
+
+        public Task<JsonElement> StartAsync(string id, object? body = null, CancellationToken cancellationToken = default) =>
+            _client.SendInternalAsync(HttpMethod.Post, $"/api/v1/profiles/{Uri.EscapeDataString(id)}/start", null, body ?? new { }, cancellationToken);
+
+        public Task<JsonElement> StopAsync(string id, CancellationToken cancellationToken = default) =>
+            _client.SendInternalAsync(HttpMethod.Post, $"/api/v1/profiles/{Uri.EscapeDataString(id)}/stop", null, new { }, cancellationToken);
+
+        public Task<JsonElement> RestartAsync(string id, object? body = null, CancellationToken cancellationToken = default) =>
+            _client.SendInternalAsync(HttpMethod.Post, $"/api/v1/profiles/{Uri.EscapeDataString(id)}/restart", null, body ?? new { }, cancellationToken);
+
+        public Task<JsonElement> DeleteAsync(string id, CancellationToken cancellationToken = default) =>
+            _client.SendInternalAsync(HttpMethod.Delete, $"/api/v1/profiles/{Uri.EscapeDataString(id)}", null, null, cancellationToken);
+
+        public Task<JsonElement> SwitchProxyAsync(string id, object body, CancellationToken cancellationToken = default) =>
+            _client.SendInternalAsync(HttpMethod.Post, $"/api/v1/profiles/{Uri.EscapeDataString(id)}/runtime/proxy", null, body, cancellationToken);
+    }
+
+    public sealed class RuntimeResource
+    {
+        private readonly TabGeckoClient _client;
+        internal RuntimeResource(TabGeckoClient client) => _client = client;
+
+        public Task<JsonElement> ListAsync(CancellationToken cancellationToken = default) =>
+            _client.SendInternalAsync(HttpMethod.Get, "/api/v1/runtime", null, null, cancellationToken);
+
+        public Task<JsonElement> StatusAsync(string id, CancellationToken cancellationToken = default) =>
+            _client.SendInternalAsync(HttpMethod.Get, $"/api/v1/profiles/{Uri.EscapeDataString(id)}/runtime", null, null, cancellationToken);
+
+        public Task<JsonElement> OnceAsync(object? body = null, CancellationToken cancellationToken = default) =>
+            _client.SendInternalAsync(HttpMethod.Post, "/api/v1/runtime/once", null, body ?? new { }, cancellationToken);
+
+        public Task<JsonElement> ListOnceAsync(CancellationToken cancellationToken = default) =>
+            _client.SendInternalAsync(HttpMethod.Get, "/api/v1/runtime/once", null, null, cancellationToken);
+
+        public Task<JsonElement> StopOnceAsync(string id, CancellationToken cancellationToken = default) =>
+            _client.SendInternalAsync(HttpMethod.Delete, $"/api/v1/runtime/once/{Uri.EscapeDataString(id)}", null, null, cancellationToken);
+
+        public Task<JsonElement> PromoteOnceAsync(string id, object? body = null, CancellationToken cancellationToken = default) =>
+            _client.SendInternalAsync(HttpMethod.Post, $"/api/v1/runtime/once/{Uri.EscapeDataString(id)}/promote", null, body ?? new { }, cancellationToken);
+
+        public Task<JsonElement> StopAllAsync(object? body = null, CancellationToken cancellationToken = default) =>
+            _client.SendInternalAsync(HttpMethod.Post, "/api/v1/runtime/stop-all", null, body ?? new { }, cancellationToken);
+    }
+
+    public sealed class ProxiesResource
+    {
+        private readonly TabGeckoClient _client;
+        internal ProxiesResource(TabGeckoClient client) => _client = client;
+
+        public Task<JsonElement> ListAsync(string? search = null, long? limit = null, CancellationToken cancellationToken = default) =>
+            _client.SendInternalAsync(HttpMethod.Get, "/api/v1/proxies", TabGeckoClient.Query(("search", search), ("limit", limit)), null, cancellationToken);
+
+        public Task<JsonElement> GetAsync(string id, CancellationToken cancellationToken = default) =>
+            _client.SendInternalAsync(HttpMethod.Get, $"/api/v1/proxies/{Uri.EscapeDataString(id)}", null, null, cancellationToken);
+
+        public Task<JsonElement> CreateAsync(object body, CancellationToken cancellationToken = default) =>
+            _client.SendInternalAsync(HttpMethod.Post, "/api/v1/proxies", null, body, cancellationToken);
+
+        public Task<JsonElement> UpdateAsync(string id, object body, CancellationToken cancellationToken = default) =>
+            _client.SendInternalAsync(HttpMethod.Patch, $"/api/v1/proxies/{Uri.EscapeDataString(id)}", null, body, cancellationToken);
+
+        public Task<JsonElement> DeleteAsync(string id, CancellationToken cancellationToken = default) =>
+            _client.SendInternalAsync(HttpMethod.Delete, $"/api/v1/proxies/{Uri.EscapeDataString(id)}", null, null, cancellationToken);
+
+        public Task<JsonElement> TestAsync(string id, object? body = null, CancellationToken cancellationToken = default) =>
+            _client.SendInternalAsync(HttpMethod.Post, $"/api/v1/proxies/{Uri.EscapeDataString(id)}/test", null, body ?? new { }, cancellationToken);
+
+        public Task<JsonElement> ChangeIpAsync(string id, CancellationToken cancellationToken = default) =>
+            _client.SendInternalAsync(HttpMethod.Post, $"/api/v1/proxies/{Uri.EscapeDataString(id)}/change-ip", null, null, cancellationToken);
+    }
+
+    public sealed class CookiesResource
+    {
+        private readonly TabGeckoClient _client;
+        internal CookiesResource(TabGeckoClient client) => _client = client;
+
+        public Task<JsonElement> GetAsync(string profileId, string? format = null, CancellationToken cancellationToken = default) =>
+            _client.SendInternalAsync(HttpMethod.Get, $"/api/v1/profiles/{Uri.EscapeDataString(profileId)}/cookies", TabGeckoClient.Query(("format", format)), null, cancellationToken);
+
+        public Task<JsonElement> PutAsync(string profileId, object body, CancellationToken cancellationToken = default) =>
+            _client.SendInternalAsync(HttpMethod.Put, $"/api/v1/profiles/{Uri.EscapeDataString(profileId)}/cookies", null, body, cancellationToken);
+
+        public Task<JsonElement> ClearAsync(string profileId, CancellationToken cancellationToken = default) =>
+            _client.SendInternalAsync(HttpMethod.Delete, $"/api/v1/profiles/{Uri.EscapeDataString(profileId)}/cookies", null, null, cancellationToken);
+    }
+
+    public sealed class StorageStateResource
+    {
+        private readonly TabGeckoClient _client;
+        internal StorageStateResource(TabGeckoClient client) => _client = client;
+
+        public Task<JsonElement> GetAsync(string profileId, string? origins = null, CancellationToken cancellationToken = default) =>
+            _client.SendInternalAsync(HttpMethod.Get, $"/api/v1/profiles/{Uri.EscapeDataString(profileId)}/storage-state", TabGeckoClient.Query(("origins", origins)), null, cancellationToken);
+
+        public Task<JsonElement> PutAsync(string profileId, object body, string? mode = null, bool? skipExpired = null, CancellationToken cancellationToken = default) =>
+            _client.SendInternalAsync(HttpMethod.Put, $"/api/v1/profiles/{Uri.EscapeDataString(profileId)}/storage-state", TabGeckoClient.Query(("mode", mode), ("skip_expired", skipExpired)), body, cancellationToken);
+    }
+
+    public sealed class WebhooksResource
+    {
+        private readonly TabGeckoClient _client;
+        internal WebhooksResource(TabGeckoClient client) => _client = client;
+
+        public Task<JsonElement> ListAsync(CancellationToken cancellationToken = default) =>
+            _client.SendInternalAsync(HttpMethod.Get, "/api/v1/webhooks", null, null, cancellationToken);
+
+        public Task<JsonElement> CreateAsync(object body, CancellationToken cancellationToken = default) =>
+            _client.SendInternalAsync(HttpMethod.Post, "/api/v1/webhooks", null, body, cancellationToken);
+
+        public Task<JsonElement> UpdateAsync(string id, object body, CancellationToken cancellationToken = default) =>
+            _client.SendInternalAsync(HttpMethod.Put, $"/api/v1/webhooks/{Uri.EscapeDataString(id)}", null, body, cancellationToken);
+
+        public Task<JsonElement> DeleteAsync(string id, CancellationToken cancellationToken = default) =>
+            _client.SendInternalAsync(HttpMethod.Delete, $"/api/v1/webhooks/{Uri.EscapeDataString(id)}", null, null, cancellationToken);
+
+        public Task<JsonElement> TestAsync(string id, CancellationToken cancellationToken = default) =>
+            _client.SendInternalAsync(HttpMethod.Post, $"/api/v1/webhooks/{Uri.EscapeDataString(id)}/test", null, new { }, cancellationToken);
+
+        public Task<JsonElement> DeliveriesAsync(string id, long? limit = null, CancellationToken cancellationToken = default) =>
+            _client.SendInternalAsync(HttpMethod.Get, $"/api/v1/webhooks/{Uri.EscapeDataString(id)}/deliveries", TabGeckoClient.Query(("limit", limit)), null, cancellationToken);
+    }
+
+    public sealed class TokensResource
+    {
+        private readonly TabGeckoClient _client;
+        internal TokensResource(TabGeckoClient client) => _client = client;
+
+        public Task<JsonElement> ListAsync(CancellationToken cancellationToken = default) =>
+            _client.SendInternalAsync(HttpMethod.Get, "/api/v1/tokens", null, null, cancellationToken);
+
+        public Task<JsonElement> CreateAsync(object body, CancellationToken cancellationToken = default) =>
+            _client.SendInternalAsync(HttpMethod.Post, "/api/v1/tokens", null, body, cancellationToken);
+
+        public Task<JsonElement> UpdateAsync(string id, object body, CancellationToken cancellationToken = default) =>
+            _client.SendInternalAsync(HttpMethod.Patch, $"/api/v1/tokens/{Uri.EscapeDataString(id)}", null, body, cancellationToken);
+
+        public Task<JsonElement> DeleteAsync(string id, CancellationToken cancellationToken = default) =>
+            _client.SendInternalAsync(HttpMethod.Delete, $"/api/v1/tokens/{Uri.EscapeDataString(id)}", null, null, cancellationToken);
+    }
+
+    public class TabGeckoClient : IDisposable
+    {
+        private readonly HttpClient _http;
+        private readonly bool _ownsHttp;
+        private readonly Uri _baseUri;
+        private readonly string _token;
+        private readonly AuthenticationHeaderValue _auth;
+        private readonly int _maxRetries;
+        private readonly TimeSpan _retryBaseDelay;
+        private readonly TimeSpan _retryMaxDelay;
+
+        public TabGeckoClient(
+            string token,
+            string baseUrl = "http://127.0.0.1:47300",
+            HttpClient? http = null,
+            int maxRetries = 3,
+            TimeSpan? retryBaseDelay = null,
+            TimeSpan? retryMaxDelay = null)
         {
-            try
+            _ownsHttp = http is null;
+            _http = http ?? new HttpClient { Timeout = TimeSpan.FromMinutes(2) };
+            _baseUri = new Uri(baseUrl.TrimEnd('/') + "/");
+            _token = token;
+            _auth = new AuthenticationHeaderValue("Bearer", token);
+            _maxRetries = Math.Max(0, maxRetries);
+            _retryBaseDelay = retryBaseDelay ?? TimeSpan.FromMilliseconds(250);
+            _retryMaxDelay = retryMaxDelay ?? TimeSpan.FromSeconds(30);
+            Profiles = new ProfilesResource(this);
+            Runtime = new RuntimeResource(this);
+            Proxies = new ProxiesResource(this);
+            Cookies = new CookiesResource(this);
+            StorageState = new StorageStateResource(this);
+            Webhooks = new WebhooksResource(this);
+            Tokens = new TokensResource(this);
+        }
+
+        public ProfilesResource Profiles { get; }
+        public RuntimeResource Runtime { get; }
+        public ProxiesResource Proxies { get; }
+        public CookiesResource Cookies { get; }
+        public StorageStateResource StorageState { get; }
+        public WebhooksResource Webhooks { get; }
+        public TokensResource Tokens { get; }
+
+        public void Dispose()
+        {
+            if (_ownsHttp) _http.Dispose();
+        }
+
+        public IReadOnlyDictionary<string, string> ConnectHeaders() =>
+            new Dictionary<string, string> { ["Authorization"] = "Bearer " + _token };
+
+        public string ConnectPlaywrightUrl(
+            string profileId,
+            bool? headless = null,
+            bool? stopOnDisconnect = null,
+            int? disconnectGraceSeconds = null,
+            bool? skipProxyCheck = null)
+        {
+            var query = Query(
+                ("headless", headless),
+                ("stop_on_disconnect", stopOnDisconnect),
+                ("disconnect_grace_seconds", disconnectGraceSeconds),
+                ("skip_proxy_check", skipProxyCheck));
+            return BuildWsUrl($"/api/v1/connect/{Uri.EscapeDataString(profileId)}", query);
+        }
+
+        public string ConnectOncePlaywrightUrl(
+            bool? headless = null,
+            bool? stopOnDisconnect = null,
+            int? disconnectGraceSeconds = null,
+            bool? skipProxyCheck = null,
+            int? durationSeconds = null,
+            object? config = null)
+        {
+            var query = Query(
+                ("headless", headless),
+                ("stop_on_disconnect", stopOnDisconnect),
+                ("disconnect_grace_seconds", disconnectGraceSeconds),
+                ("skip_proxy_check", skipProxyCheck),
+                ("duration_seconds", durationSeconds),
+                ("config", config is null ? null : JsonSerializer.Serialize(config)));
+            return BuildWsUrl("/api/v1/connect/once", query);
+        }
+
+        private string BuildWsUrl(string path, List<KeyValuePair<string, string>> query)
+        {
+            var builder = new UriBuilder(new Uri(_baseUri, path.TrimStart('/')));
+            builder.Scheme = string.Equals(builder.Scheme, "https", StringComparison.OrdinalIgnoreCase) ? "wss" : "ws";
+            if (query.Count > 0)
+                builder.Query = string.Join("&", query.Select(p => Uri.EscapeDataString(p.Key) + "=" + Uri.EscapeDataString(p.Value)));
+            return builder.Uri.AbsoluteUri;
+        }
+
+        protected virtual TabGeckoException CreateException(int status, string code, string message, JsonElement? details, string? requestId, TimeSpan? retryAfter) =>
+            new TabGeckoException(status, code, message, details, requestId, retryAfter);
+
+        internal static List<KeyValuePair<string, string>> Query(params (string Name, object? Value)[] values)
+        {
+            var list = new List<KeyValuePair<string, string>>();
+            foreach (var (name, value) in values)
             {
-                using var document = JsonDocument.Parse(text);
-                data = document.RootElement.Clone();
+                if (value is null) continue;
+                if (value is string s) list.Add(new(name, s));
+                else if (value is bool b) list.Add(new(name, b ? "true" : "false"));
+                else if (value is IEnumerable items)
+                    foreach (var item in items) list.Add(new(name, Convert.ToString(item, CultureInfo.InvariantCulture) ?? ""));
+                else list.Add(new(name, Convert.ToString(value, CultureInfo.InvariantCulture) ?? ""));
             }
-            catch (JsonException) when (!response.IsSuccessStatusCode) { }
+            return list;
         }
-        if (!response.IsSuccessStatusCode)
+
+        private static TimeSpan? ParseRetryAfter(HttpResponseMessage response)
         {
-            var code = "http.error";
-            var message = "HTTP " + (int)response.StatusCode;
-            JsonElement? details = null;
-            string? requestId = response.Headers.TryGetValues("X-Request-Id", out var requestIds) ? requestIds.FirstOrDefault() : null;
-            if (data.ValueKind == JsonValueKind.Object && data.TryGetProperty("request_id", out var requestValue) && requestValue.ValueKind == JsonValueKind.String)
-                requestId = requestValue.GetString();
-            if (data.ValueKind == JsonValueKind.Object && data.TryGetProperty("error", out var error) && error.ValueKind == JsonValueKind.Object)
+            var header = response.Headers.RetryAfter;
+            if (header is null) return null;
+            if (header.Delta is TimeSpan delta) return delta < TimeSpan.Zero ? TimeSpan.Zero : delta;
+            if (header.Date is DateTimeOffset date)
             {
-                if (error.TryGetProperty("code", out var c)) code = c.GetString() ?? code;
-                if (error.TryGetProperty("message", out var m)) message = m.GetString() ?? message;
-                if (error.TryGetProperty("details", out var d)) details = d;
+                var diff = date - DateTimeOffset.UtcNow;
+                return diff < TimeSpan.Zero ? TimeSpan.Zero : diff;
             }
-            throw new AdbrowserException((int)response.StatusCode, code, message, details, requestId);
+            return null;
         }
-        return data;
-    }
+
+        internal Task<JsonElement> SendInternalAsync(
+            HttpMethod method,
+            string path,
+            List<KeyValuePair<string, string>>? query,
+            object? body,
+            CancellationToken cancellationToken) =>
+            SendAsync(method, path, query, body, cancellationToken);
+
+        private async Task<JsonElement> SendAsync(
+            HttpMethod method,
+            string path,
+            List<KeyValuePair<string, string>>? query,
+            object? body,
+            CancellationToken cancellationToken)
+        {
+            var url = path.TrimStart('/');
+            if (query is { Count: > 0 })
+                url += "?" + string.Join("&", query.Select(p => Uri.EscapeDataString(p.Key) + "=" + Uri.EscapeDataString(p.Value)));
+            var payloadJson = body is null ? null : JsonSerializer.Serialize(body);
+            for (var attempt = 0; ; attempt++)
+            {
+                using var request = new HttpRequestMessage(method, new Uri(_baseUri, url));
+                request.Headers.Authorization = _auth;
+                if (payloadJson is not null || method == HttpMethod.Post || method == HttpMethod.Put || method == HttpMethod.Patch)
+                    request.Content = new StringContent(payloadJson ?? "", Encoding.UTF8, "application/json");
+                using var response = await _http.SendAsync(request, cancellationToken).ConfigureAwait(false);
+                var retryAfter = response.StatusCode == HttpStatusCode.TooManyRequests ? ParseRetryAfter(response) : null;
+                if (response.StatusCode == HttpStatusCode.TooManyRequests && attempt < _maxRetries &&
+                    (retryAfter is null || retryAfter <= _retryMaxDelay))
+                {
+                    var delay = retryAfter ?? TimeSpan.FromMilliseconds(
+                        Math.Min(_retryMaxDelay.TotalMilliseconds, _retryBaseDelay.TotalMilliseconds * Math.Pow(2, attempt)));
+                    if (delay > TimeSpan.Zero)
+                        await Task.Delay(delay, cancellationToken).ConfigureAwait(false);
+                    continue;
+                }
+                var text = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+                JsonElement data = default;
+                if (!string.IsNullOrEmpty(text))
+                {
+                    try
+                    {
+                        using var document = JsonDocument.Parse(text);
+                        data = document.RootElement.Clone();
+                    }
+                    catch (JsonException) when (!response.IsSuccessStatusCode) { }
+                }
+                if (!response.IsSuccessStatusCode)
+                {
+                    var code = "http.error";
+                    var message = "HTTP " + (int)response.StatusCode;
+                    JsonElement? details = null;
+                    string? requestId = response.Headers.TryGetValues("X-Request-Id", out var requestIds) ? requestIds.FirstOrDefault() : null;
+                    if (data.ValueKind == JsonValueKind.Object && data.TryGetProperty("request_id", out var requestValue) && requestValue.ValueKind == JsonValueKind.String)
+                        requestId = requestValue.GetString() is { Length: > 0 } id ? id : requestId;
+                    if (data.ValueKind == JsonValueKind.Object && data.TryGetProperty("error", out var error) && error.ValueKind == JsonValueKind.Object)
+                    {
+                        if (error.TryGetProperty("code", out var c) && c.ValueKind == JsonValueKind.String) code = c.GetString() ?? code;
+                        if (error.TryGetProperty("message", out var m) && m.ValueKind == JsonValueKind.String) message = m.GetString() ?? message;
+                        if (error.TryGetProperty("details", out var d)) details = d;
+                    }
+                    throw CreateException((int)response.StatusCode, code, message, details, requestId, retryAfter);
+                }
+                return data;
+            }
+        }
 
     /// <summary>Serverbestätigten Kontostatus abrufen (<c>GET /api/v1/account/status</c>)</summary>
     public Task<JsonElement> GetAccountStatusAsync(CancellationToken cancellationToken = default) =>
@@ -654,6 +927,22 @@ public sealed class AdbrowserClient : IDisposable
     public Task<JsonElement> PutGroupsIdBrowserVaultAsync(string id, object body, CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Put, $"/api/v1/groups/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/browser-vault", null, body, cancellationToken);
 
+    /// <summary>Fortschritt und Ergebnis eines Migrationsauftrags abrufen (<c>GET /api/v1/import/competitor/jobs/{jobId}</c>)</summary>
+    public Task<JsonElement> GetImportCompetitorJobsJobidAsync(string jobId, bool? includeItems = null, long? itemsLimit = null, long? itemsOffset = null, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Get, $"/api/v1/import/competitor/jobs/{Uri.EscapeDataString(jobId.ToString(CultureInfo.InvariantCulture))}", Query(("include_items", includeItems), ("items_limit", itemsLimit), ("items_offset", itemsOffset)), null, cancellationToken);
+
+    /// <summary>Laufenden Migrationsauftrag kooperativ abbrechen (<c>POST /api/v1/import/competitor/jobs/{jobId}/cancel</c>)</summary>
+    public Task<JsonElement> PostImportCompetitorJobsJobidCancelAsync(string jobId, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Post, $"/api/v1/import/competitor/jobs/{Uri.EscapeDataString(jobId.ToString(CultureInfo.InvariantCulture))}/cancel", null, null, cancellationToken);
+
+    /// <summary>1-Klick-Anbieter-Migration prüfen (AdsPower, Dolphin Anty, GoLogin, Octo Browser, Multilogin X) (<c>POST /api/v1/import/competitor/preview</c>)</summary>
+    public Task<JsonElement> PostImportCompetitorPreviewAsync(object body, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Post, $"/api/v1/import/competitor/preview", null, body, cancellationToken);
+
+    /// <summary>1-Klick-Anbieter-Migration starten (asynchroner Auftrag mit Fortschritt und Abbruch) (<c>POST /api/v1/import/competitor/run</c>)</summary>
+    public Task<JsonElement> PostImportCompetitorRunAsync(object body, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Post, $"/api/v1/import/competitor/run", null, body, cancellationToken);
+
     /// <summary>Installierte Browserkerne (<c>GET /api/v1/kernels</c>)</summary>
     public Task<JsonElement> GetKernelsAsync(CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Get, $"/api/v1/kernels", null, null, cancellationToken);
@@ -785,6 +1074,10 @@ public sealed class AdbrowserClient : IDisposable
     /// <summary>Lesezeichen für mehrere Profile hinzufügen, ersetzen oder leeren (<c>POST /api/v1/profiles/batch/bookmarks</c>)</summary>
     public Task<JsonElement> PostProfilesBatchBookmarksAsync(object body, CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Post, $"/api/v1/profiles/batch/bookmarks", null, body, cancellationToken);
+
+    /// <summary>Mehrere Profile in einem Vorgang klonen (<c>POST /api/v1/profiles/batch/clone</c>)</summary>
+    public Task<JsonElement> PostProfilesBatchCloneAsync(object body, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Post, $"/api/v1/profiles/batch/clone", null, body, cancellationToken);
 
     /// <summary>Dieselben Cookies in mehrere Profile importieren: je Profil vorgemerkt und im Hintergrund über den Browser eingespielt (laufende Profile sofort) (<c>POST /api/v1/profiles/batch/cookies</c>)</summary>
     public Task<JsonElement> PostProfilesBatchCookiesAsync(object body, CancellationToken cancellationToken = default) =>
@@ -1014,6 +1307,10 @@ public sealed class AdbrowserClient : IDisposable
     public Task<JsonElement> GetProfilesIdRuntimeAsync(string id, CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Get, $"/api/v1/profiles/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/runtime", null, null, cancellationToken);
 
+    /// <summary>Upstream-Proxy eines laufenden Profils ohne Browser-Neustart im RAM umschalten (<c>POST /api/v1/profiles/{id}/runtime/proxy</c>)</summary>
+    public Task<JsonElement> PostProfilesIdRuntimeProxyAsync(string id, object body, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Post, $"/api/v1/profiles/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/runtime/proxy", null, body, cancellationToken);
+
     /// <summary>Session Storage geöffneter Tabs für explizite Origins exportieren (<c>POST /api/v1/profiles/{id}/session-storage/export</c>)</summary>
     public Task<JsonElement> PostProfilesIdSessionStorageExportAsync(string id, object body, CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Post, $"/api/v1/profiles/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/session-storage/export", null, body, cancellationToken);
@@ -1041,6 +1338,14 @@ public sealed class AdbrowserClient : IDisposable
     /// <summary>Profil regulär beenden (API oder Fensterverwaltung, nach Zeitlimit hart) (<c>POST /api/v1/profiles/{id}/stop</c>)</summary>
     public Task<JsonElement> PostProfilesIdStopAsync(string id, CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Post, $"/api/v1/profiles/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/stop", null, null, cancellationToken);
+
+    /// <summary>Playwright-kompatibles storageState (Cookies und optional Local Storage) exportieren (<c>GET /api/v1/profiles/{id}/storage-state</c>)</summary>
+    public Task<JsonElement> GetProfilesIdStorageStateAsync(string id, string? origins = null, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Get, $"/api/v1/profiles/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/storage-state", Query(("origins", origins)), null, cancellationToken);
+
+    /// <summary>Playwright-kompatibles storageState (Cookies und Local Storage) importieren (<c>PUT /api/v1/profiles/{id}/storage-state</c>)</summary>
+    public Task<JsonElement> PutProfilesIdStorageStateAsync(string id, object body, string? mode = null, bool? skipExpired = null, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Put, $"/api/v1/profiles/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/storage-state", Query(("mode", mode), ("skip_expired", skipExpired)), body, cancellationToken);
 
     /// <summary>Website-Speicher geöffneter Tabs und Frames mit Partitionenzuordnung exportieren (<c>POST /api/v1/profiles/{id}/website-storage/export</c>)</summary>
     public Task<JsonElement> PostProfilesIdWebsiteStorageExportAsync(string id, object body, CancellationToken cancellationToken = default) =>
@@ -1174,6 +1479,10 @@ public sealed class AdbrowserClient : IDisposable
     public Task<JsonElement> DeleteRuntimeOnceIdAsync(string id, CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Delete, $"/api/v1/runtime/once/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}", null, null, cancellationToken);
 
+    /// <summary>Temporäre Browser-Sitzung atomar in ein reguläres persistentes Profil umwandeln (<c>POST /api/v1/runtime/once/{id}/promote</c>)</summary>
+    public Task<JsonElement> PostRuntimeOnceIdPromoteAsync(string id, object body, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Post, $"/api/v1/runtime/once/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/promote", null, body, cancellationToken);
+
     /// <summary>Alle laufenden Profile beenden (<c>POST /api/v1/runtime/stop-all</c>)</summary>
     public Task<JsonElement> PostRuntimeStopAllAsync(object body, CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Post, $"/api/v1/runtime/stop-all", null, body, cancellationToken);
@@ -1198,7 +1507,7 @@ public sealed class AdbrowserClient : IDisposable
     public Task<JsonElement> PutSettingsCacheAsync(object body, CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Put, $"/api/v1/settings/cache", null, body, cancellationToken);
 
-    /// <summary>Einstellungen der AdsPower-kompatiblen Schnittstelle (<c>GET /api/v1/settings/compat</c>)</summary>
+    /// <summary>Einstellungen der Kompatibilitäts-Schnittstellen (AdsPower, Dolphin Anty, GoLogin) (<c>GET /api/v1/settings/compat</c>)</summary>
     public Task<JsonElement> GetSettingsCompatAsync(CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Get, $"/api/v1/settings/compat", null, null, cancellationToken);
 
@@ -1325,6 +1634,26 @@ public sealed class AdbrowserClient : IDisposable
     /// <summary>Team-Zugang auf diesem Gerät trennen (<c>POST /api/v1/team/disconnect</c>)</summary>
     public Task<JsonElement> PostTeamDisconnectAsync(CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Post, $"/api/v1/team/disconnect", null, null, cancellationToken);
+
+    /// <summary>Synchronisierte Team-Erweiterungsvorlagen abrufen (<c>GET /api/v1/team/extension-templates</c>)</summary>
+    public Task<JsonElement> GetTeamExtensionTemplatesAsync(CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Get, $"/api/v1/team/extension-templates", null, null, cancellationToken);
+
+    /// <summary>Team-Erweiterungsvorlage erstellen und synchronisieren (<c>POST /api/v1/team/extension-templates</c>)</summary>
+    public Task<JsonElement> PostTeamExtensionTemplatesAsync(object body, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Post, $"/api/v1/team/extension-templates", null, body, cancellationToken);
+
+    /// <summary>Team-Erweiterungsvorlagen mit dem Server synchronisieren (<c>POST /api/v1/team/extension-templates/sync</c>)</summary>
+    public Task<JsonElement> PostTeamExtensionTemplatesSyncAsync(object body, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Post, $"/api/v1/team/extension-templates/sync", null, body, cancellationToken);
+
+    /// <summary>Team-Erweiterungsvorlage aktualisieren und synchronisieren (<c>PUT /api/v1/team/extension-templates/{id}</c>)</summary>
+    public Task<JsonElement> PutTeamExtensionTemplatesIdAsync(string id, object body, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Put, $"/api/v1/team/extension-templates/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}", null, body, cancellationToken);
+
+    /// <summary>Team-Erweiterungsvorlage entfernen und löschen synchronisieren (<c>DELETE /api/v1/team/extension-templates/{id}</c>)</summary>
+    public Task<JsonElement> DeleteTeamExtensionTemplatesIdAsync(string id, bool? syncNow = null, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Delete, $"/api/v1/team/extension-templates/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}", Query(("sync_now", syncNow)), null, cancellationToken);
 
     /// <summary>Automatischen Cookie- oder Browserdatenabgleich einer lokalen Gruppe einstellen (<c>PUT /api/v1/team/group-sync/{id}</c>)</summary>
     public Task<JsonElement> PutTeamGroupSyncIdAsync(string id, object body, CancellationToken cancellationToken = default) =>
@@ -1554,6 +1883,14 @@ public sealed class AdbrowserClient : IDisposable
     public Task<JsonElement> PostTeamProfilesIdVersionsVersionRestoreAsync(string id, long version, object body, CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Post, $"/api/v1/team/profiles/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/versions/{Uri.EscapeDataString(version.ToString(CultureInfo.InvariantCulture))}/restore", null, body, cancellationToken);
 
+    /// <summary>Synchronisierte Team-Proxy-Pools und Status abrufen (<c>GET /api/v1/team/proxy-pools</c>)</summary>
+    public Task<JsonElement> GetTeamProxyPoolsAsync(CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Get, $"/api/v1/team/proxy-pools", null, null, cancellationToken);
+
+    /// <summary>Team-Proxy-Pools mit dem Server synchronisieren (<c>POST /api/v1/team/proxy-pools/sync</c>)</summary>
+    public Task<JsonElement> PostTeamProxyPoolsSyncAsync(object body, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Post, $"/api/v1/team/proxy-pools/sync", null, body, cancellationToken);
+
     /// <summary>Status des geräteübergreifenden Sitzungsprotokolls (<c>GET /api/v1/team/session-protocol</c>)</summary>
     public Task<JsonElement> GetTeamSessionProtocolAsync(CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Get, $"/api/v1/team/session-protocol", null, null, cancellationToken);
@@ -1593,6 +1930,10 @@ public sealed class AdbrowserClient : IDisposable
     /// <summary>API-Token erzeugen; der Klartext wird nur in dieser Antwort geliefert (<c>POST /api/v1/tokens</c>)</summary>
     public Task<JsonElement> PostTokensAsync(object body, CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Post, $"/api/v1/tokens", null, body, cancellationToken);
+
+    /// <summary>API-Token aktualisieren (Name, Scopes, Profilgruppen-Zugriff, Ablaufzeit) (<c>PATCH /api/v1/tokens/{id}</c>)</summary>
+    public Task<JsonElement> PatchTokensIdAsync(string id, object body, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Patch, $"/api/v1/tokens/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}", null, body, cancellationToken);
 
     /// <summary>API-Token widerrufen (<c>DELETE /api/v1/tokens/{id}</c>)</summary>
     public Task<JsonElement> DeleteTokensIdAsync(string id, CancellationToken cancellationToken = default) =>
@@ -1690,6 +2031,30 @@ public sealed class AdbrowserClient : IDisposable
     public Task<JsonElement> PostWebWorkspaceLabelsCollectionIdAsync(string collection, string id, object body, CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Post, $"/api/v1/web-workspace/labels/{Uri.EscapeDataString(collection.ToString(CultureInfo.InvariantCulture))}/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}", null, body, cancellationToken);
 
+    /// <summary>Ausgehende Webhooks auflisten (ohne Signaturschlüssel) (<c>GET /api/v1/webhooks</c>)</summary>
+    public Task<JsonElement> GetWebhooksAsync(CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Get, $"/api/v1/webhooks", null, null, cancellationToken);
+
+    /// <summary>Ausgehenden Webhook anlegen; Signaturschlüssel wird einmalig in dieser Antwort geliefert (<c>POST /api/v1/webhooks</c>)</summary>
+    public Task<JsonElement> PostWebhooksAsync(object body, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Post, $"/api/v1/webhooks", null, body, cancellationToken);
+
+    /// <summary>Ausgehenden Webhook aktualisieren und optional Signaturschlüssel rotieren (<c>PUT /api/v1/webhooks/{id}</c>)</summary>
+    public Task<JsonElement> PutWebhooksIdAsync(string id, object body, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Put, $"/api/v1/webhooks/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}", null, body, cancellationToken);
+
+    /// <summary>Ausgehenden Webhook einschließlich Zustellprotokoll löschen (<c>DELETE /api/v1/webhooks/{id}</c>)</summary>
+    public Task<JsonElement> DeleteWebhooksIdAsync(string id, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Delete, $"/api/v1/webhooks/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}", null, null, cancellationToken);
+
+    /// <summary>Letzte Zustellversuche eines Webhooks abrufen (<c>GET /api/v1/webhooks/{id}/deliveries</c>)</summary>
+    public Task<JsonElement> GetWebhooksIdDeliveriesAsync(string id, long? limit = null, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Get, $"/api/v1/webhooks/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/deliveries", Query(("limit", limit)), null, cancellationToken);
+
+    /// <summary>Signierten Test-Ping (webhook.test) synchron an den Webhook senden (<c>POST /api/v1/webhooks/{id}/test</c>)</summary>
+    public Task<JsonElement> PostWebhooksIdTestAsync(string id, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Post, $"/api/v1/webhooks/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/test", null, null, cancellationToken);
+
     /// <summary>Fenster geöffneter Profile anordnen. layout: nach Profilnummer auf die Zonen der aktiven Vorlage des Bildschirms (oder layout_id) verteilen, weitere Fenster auf Bildschirme mit aktiver Vorlage, danach versetzt gestapelt; unter Windows füllt der sichtbare Fensterrahmen die Zone. grid: gleich große Kacheln, cascade: versetzt übereinander in einem Bildschirmbereich (Koordinaten in geräteunabhängigen Pixeln) (<c>POST /api/v1/windows/arrange</c>)</summary>
     public Task<JsonElement> PostWindowsArrangeAsync(object body, CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Post, $"/api/v1/windows/arrange", null, body, cancellationToken);
@@ -1725,4 +2090,29 @@ public sealed class AdbrowserClient : IDisposable
     /// <summary>Position und Größe eines Profilfensters setzen oder es minimieren, maximieren bzw. wiederherstellen (<c>POST /api/v1/windows/{id}/bounds</c>)</summary>
     public Task<JsonElement> PostWindowsIdBoundsAsync(string id, object body, CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Post, $"/api/v1/windows/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/bounds", null, body, cancellationToken);
+    }
+}
+
+namespace Adbrowser.Sdk
+{
+    public sealed class AdbrowserException : TabGecko.Sdk.TabGeckoException
+    {
+        public AdbrowserException(int status, string code, string message, JsonElement? details, string? requestId = null, TimeSpan? retryAfter = null)
+            : base(status, code, message, details, requestId, retryAfter) { }
+    }
+
+    public sealed class AdbrowserClient : TabGecko.Sdk.TabGeckoClient
+    {
+        public AdbrowserClient(
+            string token,
+            string baseUrl = "http://127.0.0.1:47300",
+            HttpClient? http = null,
+            int maxRetries = 3,
+            TimeSpan? retryBaseDelay = null,
+            TimeSpan? retryMaxDelay = null)
+            : base(token, baseUrl, http, maxRetries, retryBaseDelay, retryMaxDelay) { }
+
+        protected override TabGecko.Sdk.TabGeckoException CreateException(int status, string code, string message, JsonElement? details, string? requestId, TimeSpan? retryAfter) =>
+            new AdbrowserException(status, code, message, details, requestId, retryAfter);
+    }
 }

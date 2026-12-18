@@ -1,6 +1,6 @@
 # TabGecko SDKs & OpenAPI Specification
 
-Official zero-dependency client SDKs (TypeScript, Python, C#), OpenAPI 3.x specification (**405 operations** across 333 paths, v0.7.26), and AdsPower migration guide for **[TabGecko](https://tabgecko.com)**.
+Official zero-dependency client SDKs (TypeScript, Python, C#), OpenAPI 3.x specification (**428 operations** across 350 paths, v0.7.27), and competitor migration guide for **[TabGecko](https://tabgecko.com)**.
 
 [Website](https://tabgecko.com) · [Documentation](https://tabgecko.com/documentation/) · [Releases (Windows & macOS)](https://github.com/Sucukdeluxe/tabgecko-releases) · [MCP Server & Bridge](https://github.com/Sucukdeluxe/tabgecko-mcp)
 
@@ -8,10 +8,10 @@ Official zero-dependency client SDKs (TypeScript, Python, C#), OpenAPI 3.x speci
 
 | Path | Description | Runtime requirements |
 | --- | --- | --- |
-| [`typescript/adbrowser.ts`](./typescript/adbrowser.ts) | Typed TypeScript/JavaScript client (`AdbrowserClient`, `AdbrowserError`) | Node.js 18+ (zero dependencies) |
-| [`python/adbrowser.py`](./python/adbrowser.py) | Python client (`AdbrowserClient`, `AdbrowserError`) | Python 3.8+ (standard library only) |
-| [`csharp/AdbrowserClient.cs`](./csharp/AdbrowserClient.cs) | Async C# client (`AdbrowserClient`, `AdbrowserException`) | .NET 8+ (`System.Net.Http`, `System.Text.Json`) |
-| [`openapi/openapi.json`](./openapi/openapi.json) | Complete OpenAPI specification for TabGecko Local API v0.7.26 (405 operations) | Any OpenAPI 3.x generator / Swagger / Postman |
+| [`typescript/src/index.ts`](./typescript/src/index.ts) ([`adbrowser.ts`](./typescript/adbrowser.ts)) | Typed TypeScript/JavaScript SDK (`@tabgecko/sdk`: `TabGeckoClient`, `TabGeckoError`, resource namespaces, 429 retry, Playwright helper + legacy `AdbrowserClient` alias) | Node.js 18+ (zero runtime dependencies) |
+| [`python/tabgecko/client.py`](./python/tabgecko/client.py) ([`adbrowser.py`](./python/adbrowser.py)) | Python SDK (`tabgecko`: `TabGeckoClient`, `TabGeckoError`, resource namespaces, 429 retry, Playwright helper + legacy `AdbrowserClient` alias) | Python 3.8+ (standard library only) |
+| [`csharp/TabGeckoClient.cs`](./csharp/TabGeckoClient.cs) ([`AdbrowserClient.cs`](./csharp/AdbrowserClient.cs)) | Async C# SDK (`TabGecko.Sdk`: `TabGeckoClient`, `TabGeckoException`, resource namespaces, 429 retry + legacy `Adbrowser.Sdk.AdbrowserClient` alias) | .NET 8+ (`System.Net.Http`, `System.Text.Json`) |
+| [`openapi/openapi.json`](./openapi/openapi.json) | Complete OpenAPI specification for TabGecko Local API v0.7.27 (428 operations across 350 paths) | Any OpenAPI 3.x generator / Swagger / Postman |
 | [`migration/adspower-migration.md`](./migration/adspower-migration.md) | AdsPower Compatibility API reference and migration guide | - |
 | [`migration/migrate-adspower.mjs`](./migration/migrate-adspower.mjs) | Script to verify compatibility endpoints or migrate profile JSON exports to TabGecko | Node.js 18+ (zero dependencies) |
 
@@ -31,74 +31,80 @@ Official zero-dependency client SDKs (TypeScript, Python, C#), OpenAPI 3.x speci
 ### TypeScript / JavaScript (Node.js 18+)
 
 ```ts
-import { AdbrowserClient, AdbrowserError } from './typescript/adbrowser';
+import { TabGeckoClient, TabGeckoError } from './typescript/src/index.js';
 
-const client = new AdbrowserClient({
+const client = new TabGeckoClient({
   token: process.env.TABGECKO_API_TOKEN!,
   baseUrl: process.env.TABGECKO_API_URL ?? 'http://127.0.0.1:47300',
+  maxRetries: 3,
 });
 
-const profile = await client.postProfiles({ name: 'Shop 1' });
-const session = await client.postProfilesIdStart(profile.id, { headless: false });
+const profile = await client.profiles.create({ name: 'Shop 1' });
+const session = await client.profiles.start(profile.id, { headless: false });
 console.log('CDP / BiDi endpoint:', session.ws_endpoint);
 
-await client.postProfilesIdStop(profile.id, {});
+await client.profiles.stop(profile.id);
 ```
 
 ### Python (3.8+, Standard Library Only)
 
 ```python
 import os
-from adbrowser import AdbrowserClient, AdbrowserError
+from tabgecko import TabGeckoClient, TabGeckoError
 
-client = AdbrowserClient(
+client = TabGeckoClient(
     token=os.environ["TABGECKO_API_TOKEN"],
     base_url=os.environ.get("TABGECKO_API_URL", "http://127.0.0.1:47300"),
+    max_retries=3,
 )
 
-page = client.get_profiles(search="Shop", limit=50)
+page = client.profiles.list(search="Shop", limit=50)
 profile_id = page["items"][0]["id"]
-session = client.post_profiles_id_start(profile_id, {})
+session = client.profiles.start(profile_id)
 print("Endpoint:", session["ws_endpoint"])
 
-client.post_profiles_id_stop(profile_id, {})
+client.profiles.stop(profile_id)
 ```
 
 ### C# (.NET 8+)
 
 ```csharp
-using Adbrowser.Sdk;
+using TabGecko.Sdk;
 
-using var client = new AdbrowserClient(
+using var client = new TabGeckoClient(
     Environment.GetEnvironmentVariable("TABGECKO_API_TOKEN")!,
-    Environment.GetEnvironmentVariable("TABGECKO_API_URL") ?? "http://127.0.0.1:47300"
+    Environment.GetEnvironmentVariable("TABGECKO_API_URL") ?? "http://127.0.0.1:47300",
+    maxRetries: 3
 );
 
-var page = await client.GetProfilesAsync(search: "Shop", limit: 50);
+var page = await client.Profiles.ListAsync(search: "Shop", limit: 50);
 var id = page.GetProperty("items")[0].GetProperty("id").GetString()!;
-var session = await client.PostProfilesIdStartAsync(id, new { });
+var session = await client.Profiles.StartAsync(id);
 Console.WriteLine(session.GetProperty("ws_endpoint").GetString());
 
-await client.PostProfilesIdStopAsync(id, new { });
+await client.Profiles.StopAsync(id);
 ```
 
 ### Playwright / Puppeteer Attachment
 
-Start a Chromium profile via `POST /api/v1/profiles/{id}/start` and attach using the returned WebSocket / CDP endpoint:
+Start a Chromium profile via `POST /api/v1/profiles/{id}/start` (or use `client.connectPlaywright(profileId, ...)` directly) and attach using the returned WebSocket / CDP endpoint:
 
 ```ts
 import { chromium } from 'playwright';
-import { AdbrowserClient } from './typescript/adbrowser';
+import { TabGeckoClient } from './typescript/src/index.js';
 
-const client = new AdbrowserClient({ token: process.env.TABGECKO_API_TOKEN! });
-const session = await client.postProfilesIdStart(process.env.TABGECKO_PROFILE_ID!, {});
-
-const browser = await chromium.connectOverCDP(session.ws_endpoint);
-const context = browser.contexts()[0];
-const page = context.pages()[0] ?? (await context.newPage());
-await page.goto('https://example.com');
-await browser.close();
-await client.postProfilesIdStop(process.env.TABGECKO_PROFILE_ID!, {});
+const client = new TabGeckoClient({ token: process.env.TABGECKO_API_TOKEN! });
+const { browser, close } = await client.connectPlaywright(process.env.TABGECKO_PROFILE_ID!, {
+  chromium,
+  headless: true,
+  stopOnDisconnect: true,
+});
+try {
+  const context = browser.contexts?.()[0];
+  console.log('Connected context:', Boolean(context));
+} finally {
+  await close();
+}
 ```
 
 ## Python Package (`pip install tabgecko`)
@@ -128,25 +134,26 @@ pip install "git+https://github.com/Sucukdeluxe/tabgecko-sdk.git"
 | --- | --- |
 | [`examples/playwright-multi-profile/`](./examples/playwright-multi-profile/) | Launch multiple isolated Chromium profiles and attach Playwright over CDP |
 | [`examples/puppeteer-proxy-rotation/`](./examples/puppeteer-proxy-rotation/) | Rotate saved TabGecko proxies across a profile using `puppeteer-core` |
-| [`examples/claude-mcp-automation/`](./examples/claude-mcp-automation/) | Connect Claude Desktop, Claude Code, or Remote MCP to 391 TabGecko MCP tools |
+| [`examples/claude-mcp-automation/`](./examples/claude-mcp-automation/) | Connect Claude Desktop, Claude Code, or Remote MCP to TabGecko's modular MCP toolsets |
 | [`examples/adspower-csv-import/`](./examples/adspower-csv-import/) | Import AdsPower CSV profile exports into TabGecko via Local API with `--dry-run` |
 
 ## Error Handling & Request Correlation
 
-All three SDKs raise structured errors (`AdbrowserError` in TypeScript/Python, `AdbrowserException` in C#) preserving:
+All three SDKs raise structured errors (`TabGeckoError` in TypeScript/Python, `TabGeckoException` in C#; legacy `AdbrowserError` / `AdbrowserException` aliases remain available) with automatic HTTP `429` `Retry-After` + exponential backoff retry, preserving:
 
 - HTTP `status`
 - Machine-readable `code` (for example `profile.not_found`, `request.rate_limited`)
 - `message` and `details`
 - `requestId` (TypeScript), `request_id` (Python), or `RequestId` (C#), which can be passed to `GET /api/v1/audit?request_id=...` to inspect the corresponding audit entries.
+- `retryAfterMs` (TypeScript), `retry_after` (Python), or `RetryAfter` (C#).
 
 ## OpenAPI Specification
 
-[`openapi/openapi.json`](./openapi/openapi.json) documents all **405 operations** across 333 paths in TabGecko Local API v0.7.26, including `x-required-scopes` route-level scope metadata. When connected to a running TabGecko instance, the authoritative schema for that installed version is always served at `GET /openapi.json`.
+[`openapi/openapi.json`](./openapi/openapi.json) documents all **428 operations** across 350 paths in TabGecko Local API v0.7.27, including `x-required-scopes` route-level scope metadata. When connected to a running TabGecko instance, the authoritative schema for that installed version is always served at `GET /openapi.json`.
 
-## Migrating from AdsPower
+## Migrating from AdsPower, Dolphin Anty & GoLogin
 
-TabGecko ships with a built-in AdsPower-compatible API mode (default port `50325`) supporting v1 and v2 profile, browser, group, tag, recycle-bin, team, Playwright/Puppeteer, and Selenium endpoints. See [`migration/adspower-migration.md`](./migration/adspower-migration.md) and [`migration/migrate-adspower.mjs`](./migration/migrate-adspower.mjs).
+TabGecko ships with built-in local drop-in compatibility APIs for AdsPower (default port `50325`, v1 and v2 endpoints), Dolphin Anty, and GoLogin, plus 1-click direct migration from AdsPower, Dolphin Anty, GoLogin, Octo Browser, and Multilogin X. See [`migration/adspower-migration.md`](./migration/adspower-migration.md) and [`migration/migrate-adspower.mjs`](./migration/migrate-adspower.mjs).
 
 ## Plans & Free Trial
 

@@ -1,33 +1,43 @@
 {
-  "name": "tabgecko-sdk",
-  "version": "0.7.26",
-  "description": "Zero-dependency TypeScript/JavaScript SDK for TabGecko Local API",
+  "name": "@tabgecko/sdk",
+  "version": "0.7.27",
+  "description": "Official TypeScript and JavaScript SDK for the TabGecko Local API (zero runtime dependencies)",
   "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
   "exports": {
     ".": {
-      "types": "./dist/adbrowser.d.ts",
-      "import": "./dist/adbrowser.js"
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
     }
+  },
+  "files": [
+    "dist",
+    "src"
+  ],
+  "scripts": {
+    "build": "node -e \"require('typescript/bin/tsc')\" -- tsc -p tsconfig.json",
+    "typecheck": "node -e \"require('typescript/bin/tsc')\" -- tsc -p tsconfig.json --noEmit",
+    "prepack": "npm run build"
+  },
+  "devDependencies": {
+    "typescript": "~6.0.3"
   },
   "engines": {
     "node": ">=18.0.0"
   },
+  "keywords": [
+    "tabgecko",
+    "anti-detect-browser",
+    "sdk",
+    "playwright",
+    "puppeteer",
+    "browser-automation"
+  ],
   "homepage": "https://tabgecko.com",
   "repository": {
     "type": "git",
-    "url": "https://github.com/Sucukdeluxe/tabgecko-sdk.git",
-    "directory": "typescript"
+    "url": "https://github.com/Sucukdeluxe/tabgecko-sdk.git"
   },
-  "license": "MIT",
-  "types": "./dist/adbrowser.d.ts",
-  "files": [
-    "dist"
-  ],
-  "scripts": {
-    "build": "node ./node_modules/typescript/bin/tsc -p tsconfig.json",
-    "prepack": "npm run build"
-  },
-  "devDependencies": {
-    "typescript": "5.9.3"
-  }
+  "license": "MIT"
 }

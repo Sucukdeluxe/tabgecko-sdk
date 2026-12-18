@@ -1,31 +1,477 @@
-# Automatisch erzeugt aus der OpenAPI-Datei der TabGecko Local API 0.7.26. Nicht von Hand ändern.
-"""Python-Client für die TabGecko Local API (nur Standardbibliothek)."""
+"""Official Python SDK for the TabGecko Local API (standard library only)."""
 
+import datetime
+import email.utils
 import json
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
 
 
-class AdbrowserError(Exception):
-    def __init__(self, status, code, message, details=None, request_id=None):
+class TabGeckoError(Exception):
+    def __init__(self, status, code, message, details=None, request_id=None, retry_after=None):
         super().__init__(message)
         self.status = status
         self.code = code
         self.details = details
         self.request_id = request_id
+        self.retry_after = retry_after
+
+
+AdbrowserError = TabGeckoError
 
 
 def _q(value):
     return urllib.parse.quote(str(value), safe="")
 
 
-class AdbrowserClient:
-    def __init__(self, token, base_url="http://127.0.0.1:47300", timeout=120):
+def _parse_retry_after(header_value):
+    if not header_value:
+        return None
+    cleaned = str(header_value).strip()
+    if not cleaned:
+        return None
+    try:
+        seconds = float(cleaned)
+        return max(0.0, seconds)
+    except ValueError:
+        pass
+    try:
+        parsed = email.utils.parsedate_to_datetime(cleaned)
+    except (TypeError, ValueError):
+        return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=datetime.timezone.utc)
+    now = datetime.datetime.now(datetime.timezone.utc)
+    return max(0.0, (parsed - now).total_seconds())
+
+
+class PlaywrightConnection:
+    def __init__(self, browser, ws_endpoint, manager=None):
+        self.browser = browser
+        self.ws_endpoint = ws_endpoint
+        self._manager = manager
+
+    def close(self):
+        try:
+            self.browser.close()
+        finally:
+            if self._manager is not None:
+                self._manager.stop()
+                self._manager = None
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc, tb):
+        self.close()
+        return False
+
+
+class AsyncPlaywrightConnection:
+    def __init__(self, browser, ws_endpoint, manager=None):
+        self.browser = browser
+        self.ws_endpoint = ws_endpoint
+        self._manager = manager
+
+    async def close(self):
+        try:
+            await self.browser.close()
+        finally:
+            if self._manager is not None:
+                await self._manager.stop()
+                self._manager = None
+
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, exc_type, exc, tb):
+        await self.close()
+        return False
+
+
+class _ProfilesNamespace:
+    def __init__(self, client):
+        self._client = client
+
+    def list(self, **query):
+        return self._client._request("GET", "/api/v1/profiles", query or None)
+
+    def get(self, profile_id):
+        return self._client._request("GET", "/api/v1/profiles/" + _q(profile_id))
+
+    def get_by_no(self, no):
+        return self._client._request("GET", "/api/v1/profiles/by-no/" + _q(no))
+
+    def create(self, body):
+        return self._client._request("POST", "/api/v1/profiles", None, body)
+
+    def update(self, profile_id, body):
+        return self._client._request("PATCH", "/api/v1/profiles/" + _q(profile_id), None, body)
+
+    def start(self, profile_id, body=None):
+        return self._client._request("POST", "/api/v1/profiles/" + _q(profile_id) + "/start", None, body if body is not None else {})
+
+    def stop(self, profile_id):
+        return self._client._request("POST", "/api/v1/profiles/" + _q(profile_id) + "/stop", None, {})
+
+    def restart(self, profile_id, body=None):
+        return self._client._request("POST", "/api/v1/profiles/" + _q(profile_id) + "/restart", None, body if body is not None else {})
+
+    def delete(self, profile_id):
+        return self._client._request("DELETE", "/api/v1/profiles/" + _q(profile_id))
+
+    def switch_proxy(self, profile_id, body):
+        return self._client._request("POST", "/api/v1/profiles/" + _q(profile_id) + "/runtime/proxy", None, body)
+
+
+class _RuntimeNamespace:
+    def __init__(self, client):
+        self._client = client
+
+    def list(self):
+        return self._client._request("GET", "/api/v1/runtime")
+
+    def status(self, profile_id):
+        return self._client._request("GET", "/api/v1/profiles/" + _q(profile_id) + "/runtime")
+
+    def once(self, body=None):
+        return self._client._request("POST", "/api/v1/runtime/once", None, body if body is not None else {})
+
+    def list_once(self):
+        return self._client._request("GET", "/api/v1/runtime/once")
+
+    def stop_once(self, once_id):
+        return self._client._request("DELETE", "/api/v1/runtime/once/" + _q(once_id))
+
+    def promote_once(self, once_id, body=None):
+        return self._client._request("POST", "/api/v1/runtime/once/" + _q(once_id) + "/promote", None, body if body is not None else {})
+
+    def stop_all(self, body=None):
+        return self._client._request("POST", "/api/v1/runtime/stop-all", None, body if body is not None else {})
+
+
+class _ProxiesNamespace:
+    def __init__(self, client):
+        self._client = client
+
+    def list(self, **query):
+        return self._client._request("GET", "/api/v1/proxies", query or None)
+
+    def get(self, proxy_id):
+        return self._client._request("GET", "/api/v1/proxies/" + _q(proxy_id))
+
+    def create(self, body):
+        return self._client._request("POST", "/api/v1/proxies", None, body)
+
+    def update(self, proxy_id, body):
+        return self._client._request("PATCH", "/api/v1/proxies/" + _q(proxy_id), None, body)
+
+    def delete(self, proxy_id):
+        return self._client._request("DELETE", "/api/v1/proxies/" + _q(proxy_id))
+
+    def test(self, proxy_id, body=None, **query):
+        return self._client._request("POST", "/api/v1/proxies/" + _q(proxy_id) + "/test", query or None, body if body is not None else {})
+
+    def change_ip(self, proxy_id, **query):
+        return self._client._request("POST", "/api/v1/proxies/" + _q(proxy_id) + "/change-ip", query or None)
+
+
+class _CookiesNamespace:
+    def __init__(self, client):
+        self._client = client
+
+    def get(self, profile_id, **query):
+        return self._client._request("GET", "/api/v1/profiles/" + _q(profile_id) + "/cookies", query or None)
+
+    export = get
+
+    def put(self, profile_id, body, **query):
+        return self._client._request("PUT", "/api/v1/profiles/" + _q(profile_id) + "/cookies", query or None, body)
+
+    def clear(self, profile_id, **query):
+        return self._client._request("DELETE", "/api/v1/profiles/" + _q(profile_id) + "/cookies", query or None)
+
+    delete = clear
+
+
+class _StorageStateNamespace:
+    def __init__(self, client):
+        self._client = client
+
+    def get(self, profile_id, **query):
+        return self._client._request("GET", "/api/v1/profiles/" + _q(profile_id) + "/storage-state", query or None)
+
+    def put(self, profile_id, body, **query):
+        return self._client._request("PUT", "/api/v1/profiles/" + _q(profile_id) + "/storage-state", query or None, body)
+
+
+class _WebhooksNamespace:
+    def __init__(self, client):
+        self._client = client
+
+    def list(self):
+        return self._client._request("GET", "/api/v1/webhooks")
+
+    def create(self, body):
+        return self._client._request("POST", "/api/v1/webhooks", None, body)
+
+    def update(self, webhook_id, body):
+        return self._client._request("PUT", "/api/v1/webhooks/" + _q(webhook_id), None, body)
+
+    def delete(self, webhook_id):
+        return self._client._request("DELETE", "/api/v1/webhooks/" + _q(webhook_id))
+
+    def test(self, webhook_id):
+        return self._client._request("POST", "/api/v1/webhooks/" + _q(webhook_id) + "/test", None, {})
+
+    def deliveries(self, webhook_id, **query):
+        return self._client._request("GET", "/api/v1/webhooks/" + _q(webhook_id) + "/deliveries", query or None)
+
+
+class _TokensNamespace:
+    def __init__(self, client):
+        self._client = client
+
+    def list(self):
+        return self._client._request("GET", "/api/v1/tokens")
+
+    def create(self, body):
+        return self._client._request("POST", "/api/v1/tokens", None, body)
+
+    def update(self, token_id, body):
+        return self._client._request("PATCH", "/api/v1/tokens/" + _q(token_id), None, body)
+
+    def delete(self, token_id):
+        return self._client._request("DELETE", "/api/v1/tokens/" + _q(token_id))
+
+
+class TabGeckoClient:
+    def __init__(
+        self,
+        token,
+        base_url="http://127.0.0.1:47300",
+        timeout=120,
+        max_retries=3,
+        retry_base_delay=0.25,
+        retry_max_delay=30.0,
+        sleep=None,
+    ):
         self.token = token
         self.base_url = base_url.rstrip("/")
         self.timeout = timeout
+        self.max_retries = max(0, int(max_retries))
+        self.retry_base_delay = max(0.0, float(retry_base_delay))
+        self.retry_max_delay = max(0.0, float(retry_max_delay))
+        self._sleep = sleep if sleep is not None else time.sleep
         self._opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        self.profiles = _ProfilesNamespace(self)
+        self.runtime = _RuntimeNamespace(self)
+        self.proxies = _ProxiesNamespace(self)
+        self.cookies = _CookiesNamespace(self)
+        self.storage_state = _StorageStateNamespace(self)
+        self.webhooks = _WebhooksNamespace(self)
+        self.tokens = _TokensNamespace(self)
+
+    def connect_playwright_headers(self):
+        return {"Authorization": "Bearer " + self.token}
+
+    def _ws_url(self, path, params):
+        parsed = urllib.parse.urlsplit(self.base_url)
+        scheme = "wss" if parsed.scheme == "https" else "ws"
+        prefix = parsed.path.rstrip("/")
+        pairs = []
+        for key, value in params.items():
+            if value is None:
+                continue
+            if isinstance(value, bool):
+                pairs.append((key, "true" if value else "false"))
+            else:
+                pairs.append((key, str(value)))
+        query = urllib.parse.urlencode(pairs)
+        return urllib.parse.urlunsplit((scheme, parsed.netloc, prefix + path, query, ""))
+
+    def connect_playwright_url(
+        self,
+        profile_id,
+        *,
+        headless=None,
+        stop_on_disconnect=None,
+        disconnect_grace_seconds=None,
+        skip_proxy_check=None,
+    ):
+        return self._ws_url(
+            "/api/v1/connect/" + _q(profile_id),
+            {
+                "headless": headless,
+                "stop_on_disconnect": stop_on_disconnect,
+                "disconnect_grace_seconds": disconnect_grace_seconds,
+                "skip_proxy_check": skip_proxy_check,
+            },
+        )
+
+    def connect_once_playwright_url(
+        self,
+        *,
+        headless=None,
+        stop_on_disconnect=None,
+        disconnect_grace_seconds=None,
+        skip_proxy_check=None,
+        duration_seconds=None,
+        config=None,
+    ):
+        return self._ws_url(
+            "/api/v1/connect/once",
+            {
+                "headless": headless,
+                "stop_on_disconnect": stop_on_disconnect,
+                "disconnect_grace_seconds": disconnect_grace_seconds,
+                "skip_proxy_check": skip_proxy_check,
+                "duration_seconds": duration_seconds,
+                "config": json.dumps(config) if config is not None else None,
+            },
+        )
+
+    def connect_playwright(
+        self,
+        profile_id,
+        playwright=None,
+        *,
+        headless=None,
+        stop_on_disconnect=None,
+        disconnect_grace_seconds=None,
+        skip_proxy_check=None,
+        **cdp_kwargs,
+    ):
+        ws_url = self.connect_playwright_url(
+            profile_id,
+            headless=headless,
+            stop_on_disconnect=stop_on_disconnect,
+            disconnect_grace_seconds=disconnect_grace_seconds,
+            skip_proxy_check=skip_proxy_check,
+        )
+        manager = None
+        if playwright is None:
+            from playwright.sync_api import sync_playwright
+
+            manager = sync_playwright().start()
+            chromium = manager.chromium
+        else:
+            chromium = getattr(playwright, "chromium", playwright)
+        try:
+            browser = chromium.connect_over_cdp(ws_url, headers=self.connect_playwright_headers(), **cdp_kwargs)
+        except Exception:
+            if manager is not None:
+                manager.stop()
+            raise
+        return PlaywrightConnection(browser, ws_url, manager=manager)
+
+    def connect_once_playwright(
+        self,
+        playwright=None,
+        *,
+        headless=None,
+        stop_on_disconnect=None,
+        disconnect_grace_seconds=None,
+        skip_proxy_check=None,
+        duration_seconds=None,
+        config=None,
+        **cdp_kwargs,
+    ):
+        ws_url = self.connect_once_playwright_url(
+            headless=headless,
+            stop_on_disconnect=stop_on_disconnect,
+            disconnect_grace_seconds=disconnect_grace_seconds,
+            skip_proxy_check=skip_proxy_check,
+            duration_seconds=duration_seconds,
+            config=config,
+        )
+        manager = None
+        if playwright is None:
+            from playwright.sync_api import sync_playwright
+
+            manager = sync_playwright().start()
+            chromium = manager.chromium
+        else:
+            chromium = getattr(playwright, "chromium", playwright)
+        try:
+            browser = chromium.connect_over_cdp(ws_url, headers=self.connect_playwright_headers(), **cdp_kwargs)
+        except Exception:
+            if manager is not None:
+                manager.stop()
+            raise
+        return PlaywrightConnection(browser, ws_url, manager=manager)
+
+    async def connect_playwright_async(
+        self,
+        profile_id,
+        playwright=None,
+        *,
+        headless=None,
+        stop_on_disconnect=None,
+        disconnect_grace_seconds=None,
+        skip_proxy_check=None,
+        **cdp_kwargs,
+    ):
+        ws_url = self.connect_playwright_url(
+            profile_id,
+            headless=headless,
+            stop_on_disconnect=stop_on_disconnect,
+            disconnect_grace_seconds=disconnect_grace_seconds,
+            skip_proxy_check=skip_proxy_check,
+        )
+        manager = None
+        if playwright is None:
+            from playwright.async_api import async_playwright
+
+            manager = await async_playwright().start()
+            chromium = manager.chromium
+        else:
+            chromium = getattr(playwright, "chromium", playwright)
+        try:
+            browser = await chromium.connect_over_cdp(ws_url, headers=self.connect_playwright_headers(), **cdp_kwargs)
+        except Exception:
+            if manager is not None:
+                await manager.stop()
+            raise
+        return AsyncPlaywrightConnection(browser, ws_url, manager=manager)
+
+    async def connect_once_playwright_async(
+        self,
+        playwright=None,
+        *,
+        headless=None,
+        stop_on_disconnect=None,
+        disconnect_grace_seconds=None,
+        skip_proxy_check=None,
+        duration_seconds=None,
+        config=None,
+        **cdp_kwargs,
+    ):
+        ws_url = self.connect_once_playwright_url(
+            headless=headless,
+            stop_on_disconnect=stop_on_disconnect,
+            disconnect_grace_seconds=disconnect_grace_seconds,
+            skip_proxy_check=skip_proxy_check,
+            duration_seconds=duration_seconds,
+            config=config,
+        )
+        manager = None
+        if playwright is None:
+            from playwright.async_api import async_playwright
+
+            manager = await async_playwright().start()
+            chromium = manager.chromium
+        else:
+            chromium = getattr(playwright, "chromium", playwright)
+        try:
+            browser = await chromium.connect_over_cdp(ws_url, headers=self.connect_playwright_headers(), **cdp_kwargs)
+        except Exception:
+            if manager is not None:
+                await manager.stop()
+            raise
+        return AsyncPlaywrightConnection(browser, ws_url, manager=manager)
 
     def _request(self, method, path, query=None, body=None):
         pairs = []
@@ -41,29 +487,50 @@ class AdbrowserClient:
             data = json.dumps(body).encode("utf-8")
         if data is not None or method in ("POST", "PUT", "PATCH"):
             headers["Content-Type"] = "application/json"
-        request = urllib.request.Request(url, data=data, method=method, headers=headers)
-        try:
-            with self._opener.open(request, timeout=self.timeout) as response:
-                text = response.read().decode("utf-8")
-                return json.loads(text) if text else None
-        except urllib.error.HTTPError as error:
-            text = error.read().decode("utf-8")
+        attempt = 0
+        while True:
+            request = urllib.request.Request(url, data=data, method=method, headers=headers)
             try:
-                envelope = json.loads(text)
-                if not isinstance(envelope, dict):
+                with self._opener.open(request, timeout=self.timeout) as response:
+                    text = response.read().decode("utf-8")
+                    return json.loads(text) if text else None
+            except urllib.error.HTTPError as error:
+                try:
+                    retry_after = _parse_retry_after(error.headers.get("Retry-After")) if error.code == 429 else None
+                    text = error.read().decode("utf-8", errors="replace")
+                    request_id_header = error.headers.get("X-Request-Id")
+                    status_code = error.code
+                finally:
+                    error.close()
+                if (status_code == 429 and attempt < self.max_retries
+                        and (retry_after is None or retry_after <= self.retry_max_delay)):
+                    delay = retry_after if retry_after is not None else min(
+                        self.retry_max_delay, self.retry_base_delay * (2 ** attempt)
+                    )
+                    if delay > 0:
+                        self._sleep(delay)
+                    attempt += 1
+                    continue
+                try:
+                    envelope = json.loads(text)
+                    if not isinstance(envelope, dict):
+                        envelope = {}
+                except ValueError:
                     envelope = {}
-            except ValueError:
-                envelope = {}
-            payload = envelope.get("error", {})
-            if not isinstance(payload, dict):
-                payload = {}
-            raise AdbrowserError(
-                error.code,
-                payload.get("code", "http.error"),
-                payload.get("message", "HTTP %d" % error.code),
-                payload.get("details"),
-                envelope.get("request_id") or error.headers.get("X-Request-Id"),
-            ) from None
+                payload = envelope.get("error", {})
+                if not isinstance(payload, dict):
+                    payload = {}
+                code = payload.get("code")
+                message = payload.get("message")
+                request_id = envelope.get("request_id")
+                raise TabGeckoError(
+                    status_code,
+                    code if isinstance(code, str) else "http.error",
+                    message if isinstance(message, str) else "HTTP %d" % status_code,
+                    payload.get("details"),
+                    request_id if isinstance(request_id, str) and request_id else request_id_header,
+                    retry_after=retry_after,
+                ) from None
 
     def get_account_status(self):
         """Serverbestätigten Kontostatus abrufen
@@ -881,6 +1348,30 @@ class AdbrowserClient:
         PUT /api/v1/groups/{id}/browser-vault"""
         return self._request("PUT", "/api/v1/groups/" + _q(id) + "/browser-vault", None, body)
 
+    def get_import_competitor_jobs_jobid(self, job_id, *, include_items=None, items_limit=None, items_offset=None):
+        """Fortschritt und Ergebnis eines Migrationsauftrags abrufen
+
+        GET /api/v1/import/competitor/jobs/{jobId}"""
+        return self._request("GET", "/api/v1/import/competitor/jobs/" + _q(job_id), {"include_items": include_items, "items_limit": items_limit, "items_offset": items_offset}, None)
+
+    def post_import_competitor_jobs_jobid_cancel(self, job_id):
+        """Laufenden Migrationsauftrag kooperativ abbrechen
+
+        POST /api/v1/import/competitor/jobs/{jobId}/cancel"""
+        return self._request("POST", "/api/v1/import/competitor/jobs/" + _q(job_id) + "/cancel", None, None)
+
+    def post_import_competitor_preview(self, body):
+        """1-Klick-Anbieter-Migration prüfen (AdsPower, Dolphin Anty, GoLogin, Octo Browser, Multilogin X)
+
+        POST /api/v1/import/competitor/preview"""
+        return self._request("POST", "/api/v1/import/competitor/preview", None, body)
+
+    def post_import_competitor_run(self, body):
+        """1-Klick-Anbieter-Migration starten (asynchroner Auftrag mit Fortschritt und Abbruch)
+
+        POST /api/v1/import/competitor/run"""
+        return self._request("POST", "/api/v1/import/competitor/run", None, body)
+
     def get_kernels(self):
         """Installierte Browserkerne
 
@@ -1078,6 +1569,12 @@ class AdbrowserClient:
 
         POST /api/v1/profiles/batch/bookmarks"""
         return self._request("POST", "/api/v1/profiles/batch/bookmarks", None, body)
+
+    def post_profiles_batch_clone(self, body):
+        """Mehrere Profile in einem Vorgang klonen
+
+        POST /api/v1/profiles/batch/clone"""
+        return self._request("POST", "/api/v1/profiles/batch/clone", None, body)
 
     def post_profiles_batch_cookies(self, body):
         """Dieselben Cookies in mehrere Profile importieren: je Profil vorgemerkt und im Hintergrund über den Browser eingespielt (laufende Profile sofort)
@@ -1421,6 +1918,12 @@ class AdbrowserClient:
         GET /api/v1/profiles/{id}/runtime"""
         return self._request("GET", "/api/v1/profiles/" + _q(id) + "/runtime", None, None)
 
+    def post_profiles_id_runtime_proxy(self, id, body):
+        """Upstream-Proxy eines laufenden Profils ohne Browser-Neustart im RAM umschalten
+
+        POST /api/v1/profiles/{id}/runtime/proxy"""
+        return self._request("POST", "/api/v1/profiles/" + _q(id) + "/runtime/proxy", None, body)
+
     def post_profiles_id_session_storage_export(self, id, body):
         """Session Storage geöffneter Tabs für explizite Origins exportieren
 
@@ -1462,6 +1965,18 @@ class AdbrowserClient:
 
         POST /api/v1/profiles/{id}/stop"""
         return self._request("POST", "/api/v1/profiles/" + _q(id) + "/stop", None, None)
+
+    def get_profiles_id_storage_state(self, id, *, origins=None):
+        """Playwright-kompatibles storageState (Cookies und optional Local Storage) exportieren
+
+        GET /api/v1/profiles/{id}/storage-state"""
+        return self._request("GET", "/api/v1/profiles/" + _q(id) + "/storage-state", {"origins": origins}, None)
+
+    def put_profiles_id_storage_state(self, id, body, *, mode=None, skip_expired=None):
+        """Playwright-kompatibles storageState (Cookies und Local Storage) importieren
+
+        PUT /api/v1/profiles/{id}/storage-state"""
+        return self._request("PUT", "/api/v1/profiles/" + _q(id) + "/storage-state", {"mode": mode, "skip_expired": skip_expired}, body)
 
     def post_profiles_id_website_storage_export(self, id, body):
         """Website-Speicher geöffneter Tabs und Frames mit Partitionenzuordnung exportieren
@@ -1661,6 +2176,12 @@ class AdbrowserClient:
         DELETE /api/v1/runtime/once/{id}"""
         return self._request("DELETE", "/api/v1/runtime/once/" + _q(id), None, None)
 
+    def post_runtime_once_id_promote(self, id, body):
+        """Temporäre Browser-Sitzung atomar in ein reguläres persistentes Profil umwandeln
+
+        POST /api/v1/runtime/once/{id}/promote"""
+        return self._request("POST", "/api/v1/runtime/once/" + _q(id) + "/promote", None, body)
+
     def post_runtime_stop_all(self, body):
         """Alle laufenden Profile beenden
 
@@ -1698,7 +2219,7 @@ class AdbrowserClient:
         return self._request("PUT", "/api/v1/settings/cache", None, body)
 
     def get_settings_compat(self):
-        """Einstellungen der AdsPower-kompatiblen Schnittstelle
+        """Einstellungen der Kompatibilitäts-Schnittstellen (AdsPower, Dolphin Anty, GoLogin)
 
         GET /api/v1/settings/compat"""
         return self._request("GET", "/api/v1/settings/compat", None, None)
@@ -1888,6 +2409,36 @@ class AdbrowserClient:
 
         POST /api/v1/team/disconnect"""
         return self._request("POST", "/api/v1/team/disconnect", None, None)
+
+    def get_team_extension_templates(self):
+        """Synchronisierte Team-Erweiterungsvorlagen abrufen
+
+        GET /api/v1/team/extension-templates"""
+        return self._request("GET", "/api/v1/team/extension-templates", None, None)
+
+    def post_team_extension_templates(self, body):
+        """Team-Erweiterungsvorlage erstellen und synchronisieren
+
+        POST /api/v1/team/extension-templates"""
+        return self._request("POST", "/api/v1/team/extension-templates", None, body)
+
+    def post_team_extension_templates_sync(self, body):
+        """Team-Erweiterungsvorlagen mit dem Server synchronisieren
+
+        POST /api/v1/team/extension-templates/sync"""
+        return self._request("POST", "/api/v1/team/extension-templates/sync", None, body)
+
+    def put_team_extension_templates_id(self, id, body):
+        """Team-Erweiterungsvorlage aktualisieren und synchronisieren
+
+        PUT /api/v1/team/extension-templates/{id}"""
+        return self._request("PUT", "/api/v1/team/extension-templates/" + _q(id), None, body)
+
+    def delete_team_extension_templates_id(self, id, *, sync_now=None):
+        """Team-Erweiterungsvorlage entfernen und löschen synchronisieren
+
+        DELETE /api/v1/team/extension-templates/{id}"""
+        return self._request("DELETE", "/api/v1/team/extension-templates/" + _q(id), {"sync_now": sync_now}, None)
 
     def put_team_group_sync_id(self, id, body):
         """Automatischen Cookie- oder Browserdatenabgleich einer lokalen Gruppe einstellen
@@ -2231,6 +2782,18 @@ class AdbrowserClient:
         POST /api/v1/team/profiles/{id}/versions/{version}/restore"""
         return self._request("POST", "/api/v1/team/profiles/" + _q(id) + "/versions/" + _q(version) + "/restore", None, body)
 
+    def get_team_proxy_pools(self):
+        """Synchronisierte Team-Proxy-Pools und Status abrufen
+
+        GET /api/v1/team/proxy-pools"""
+        return self._request("GET", "/api/v1/team/proxy-pools", None, None)
+
+    def post_team_proxy_pools_sync(self, body):
+        """Team-Proxy-Pools mit dem Server synchronisieren
+
+        POST /api/v1/team/proxy-pools/sync"""
+        return self._request("POST", "/api/v1/team/proxy-pools/sync", None, body)
+
     def get_team_session_protocol(self):
         """Status des geräteübergreifenden Sitzungsprotokolls
 
@@ -2290,6 +2853,12 @@ class AdbrowserClient:
 
         POST /api/v1/tokens"""
         return self._request("POST", "/api/v1/tokens", None, body)
+
+    def patch_tokens_id(self, id, body):
+        """API-Token aktualisieren (Name, Scopes, Profilgruppen-Zugriff, Ablaufzeit)
+
+        PATCH /api/v1/tokens/{id}"""
+        return self._request("PATCH", "/api/v1/tokens/" + _q(id), None, body)
 
     def delete_tokens_id(self, id):
         """API-Token widerrufen
@@ -2435,6 +3004,42 @@ class AdbrowserClient:
         POST /api/v1/web-workspace/labels/{collection}/{id}"""
         return self._request("POST", "/api/v1/web-workspace/labels/" + _q(collection) + "/" + _q(id), None, body)
 
+    def get_webhooks(self):
+        """Ausgehende Webhooks auflisten (ohne Signaturschlüssel)
+
+        GET /api/v1/webhooks"""
+        return self._request("GET", "/api/v1/webhooks", None, None)
+
+    def post_webhooks(self, body):
+        """Ausgehenden Webhook anlegen; Signaturschlüssel wird einmalig in dieser Antwort geliefert
+
+        POST /api/v1/webhooks"""
+        return self._request("POST", "/api/v1/webhooks", None, body)
+
+    def put_webhooks_id(self, id, body):
+        """Ausgehenden Webhook aktualisieren und optional Signaturschlüssel rotieren
+
+        PUT /api/v1/webhooks/{id}"""
+        return self._request("PUT", "/api/v1/webhooks/" + _q(id), None, body)
+
+    def delete_webhooks_id(self, id):
+        """Ausgehenden Webhook einschließlich Zustellprotokoll löschen
+
+        DELETE /api/v1/webhooks/{id}"""
+        return self._request("DELETE", "/api/v1/webhooks/" + _q(id), None, None)
+
+    def get_webhooks_id_deliveries(self, id, *, limit=None):
+        """Letzte Zustellversuche eines Webhooks abrufen
+
+        GET /api/v1/webhooks/{id}/deliveries"""
+        return self._request("GET", "/api/v1/webhooks/" + _q(id) + "/deliveries", {"limit": limit}, None)
+
+    def post_webhooks_id_test(self, id):
+        """Signierten Test-Ping (webhook.test) synchron an den Webhook senden
+
+        POST /api/v1/webhooks/{id}/test"""
+        return self._request("POST", "/api/v1/webhooks/" + _q(id) + "/test", None, None)
+
     def post_windows_arrange(self, body):
         """Fenster geöffneter Profile anordnen. layout: nach Profilnummer auf die Zonen der aktiven Vorlage des Bildschirms (oder layout_id) verteilen, weitere Fenster auf Bildschirme mit aktiver Vorlage, danach versetzt gestapelt; unter Windows füllt der sichtbare Fensterrahmen die Zone. grid: gleich große Kacheln, cascade: versetzt übereinander in einem Bildschirmbereich (Koordinaten in geräteunabhängigen Pixeln)
 
@@ -2488,3 +3093,6 @@ class AdbrowserClient:
 
         POST /api/v1/windows/{id}/bounds"""
         return self._request("POST", "/api/v1/windows/" + _q(id) + "/bounds", None, body)
+
+
+AdbrowserClient = TabGeckoClient

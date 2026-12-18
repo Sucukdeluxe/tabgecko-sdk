@@ -1,7 +1,20 @@
-from .client import AdbrowserClient, AdbrowserError
+from .client import (
+    AdbrowserClient,
+    AdbrowserError,
+    AsyncPlaywrightConnection,
+    PlaywrightConnection,
+    TabGeckoClient,
+    TabGeckoError,
+)
 
-TabGeckoClient = AdbrowserClient
-TabGeckoError = AdbrowserError
+__version__ = "0.7.27"
 
-__version__ = "0.7.26"
-__all__ = ["TabGeckoClient", "TabGeckoError", "AdbrowserClient", "AdbrowserError", "__version__"]
+__all__ = [
+    "TabGeckoClient",
+    "TabGeckoError",
+    "AdbrowserClient",
+    "AdbrowserError",
+    "PlaywrightConnection",
+    "AsyncPlaywrightConnection",
+    "__version__",
+]
