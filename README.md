@@ -1,8 +1,8 @@
 # TabGecko SDKs & OpenAPI Specification
 
-Official zero-dependency client SDKs (TypeScript, Python, C#), OpenAPI 3.x specification (**428 operations** across 350 paths, v0.7.27), and competitor migration guide for **[TabGecko](https://tabgecko.com)**.
+Official zero-dependency client SDKs (TypeScript, Python, C#), OpenAPI 3.x specification (**428 operations** across 350 paths, v0.7.27), and competitor migration guide for **[TabGecko](https://tabgecko.com/go/github-sdk)**.
 
-[Website](https://tabgecko.com) · [Documentation](https://tabgecko.com/documentation/) · [Releases (Windows & macOS)](https://github.com/Sucukdeluxe/tabgecko-releases) · [MCP Server & Bridge](https://github.com/Sucukdeluxe/tabgecko-mcp)
+[Website](https://tabgecko.com/go/github-sdk) · [Documentation](https://tabgecko.com/go/github-sdk?to=docs) · [Releases (Windows & macOS)](https://github.com/Sucukdeluxe/tabgecko-releases) · [MCP Server & Bridge](https://github.com/Sucukdeluxe/tabgecko-mcp)
 
 ## Contents
 
@@ -159,7 +159,7 @@ TabGecko ships with built-in local drop-in compatibility APIs for AdsPower (defa
 
 - **Free**: 0€/month (no payment method required) - 10 profiles, 500 launches/day, 3 team members, 60 API/MCP requests/min.
 - **Premium**: 9.99€/month - 10,000 profiles, 50,000 launches/day, 25 team members, 1,800 API/MCP requests/min, RPA, Cloud Sync, Synchronizer.
-- **1 Month Premium Free**: Redeem gift code `TABGECKO10` under **Subscription** after creating a Free account at [tabgecko.com](https://tabgecko.com) (valid until December 31, 2026).
+- **1 Month Premium Free**: Redeem gift code `TABGECKO10` under **Subscription** after creating a Free account at [tabgecko.com](https://tabgecko.com/go/github-sdk) (valid until December 31, 2026).
 
 ## License
 
