@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "TabGecko Local API",
-    "version": "0.7.28",
+    "version": "0.7.29",
     "description": "x-required-scopes lists the fixed route-level scopes (all required, subject to admin/session privileges). An empty list does not imply public access; security determines authentication. Action- and resource-dependent checks can require additional permissions, including RPA execution, secrets, cookies and transfers."
   },
   "components": {
@@ -100695,6 +100695,10 @@
                   "headless": {
                     "type": "boolean"
                   },
+                  "swiftshader_webgl": {
+                    "type": "boolean",
+                    "description": "Nur für diesen Chromium-Start WebGL mit SwiftShader auf der CPU rendern. Standardmäßig aus. Nur für vertrauenswürdige Inhalte verwenden, da Chromium dafür geringere Sicherheitsgarantien bietet."
+                  },
                   "urls": {
                     "type": "array",
                     "items": {
@@ -102039,6 +102043,10 @@
                     "type": "boolean",
                     "description": "Reduziert Chromium-Hilfsprozesse im Headless-Modus ohne Fingerabdruck-Änderungen."
                   },
+                  "swiftshader_webgl": {
+                    "type": "boolean",
+                    "description": "Nur für diesen Chromium-Start WebGL mit SwiftShader auf der CPU rendern. Standardmäßig aus. Nur für vertrauenswürdige Inhalte verwenden, da Chromium dafür geringere Sicherheitsgarantien bietet."
+                  },
                   "profile_preset": {
                     "anyOf": [
                       {
@@ -102760,6 +102768,10 @@
                   "headless_lightweight": {
                     "type": "boolean",
                     "description": "Reduziert Chromium-Hilfsprozesse im Headless-Modus ohne Fingerabdruck-Änderungen."
+                  },
+                  "swiftshader_webgl": {
+                    "type": "boolean",
+                    "description": "Nur für diesen Chromium-Start WebGL mit SwiftShader auf der CPU rendern. Standardmäßig aus. Nur für vertrauenswürdige Inhalte verwenden, da Chromium dafür geringere Sicherheitsgarantien bietet."
                   },
                   "profile_preset": {
                     "anyOf": [
@@ -104033,6 +104045,10 @@
                   "headless_lightweight": {
                     "type": "boolean"
                   },
+                  "swiftshader_webgl": {
+                    "type": "boolean",
+                    "description": "Nur für diesen Chromium-Start WebGL mit SwiftShader auf der CPU rendern. Standardmäßig aus. Nur für vertrauenswürdige Inhalte verwenden, da Chromium dafür geringere Sicherheitsgarantien bietet."
+                  },
                   "profile_preset": {
                     "anyOf": [
                       {
@@ -104768,6 +104784,10 @@
                   },
                   "headless_lightweight": {
                     "type": "boolean"
+                  },
+                  "swiftshader_webgl": {
+                    "type": "boolean",
+                    "description": "Nur für diesen Chromium-Start WebGL mit SwiftShader auf der CPU rendern. Standardmäßig aus. Nur für vertrauenswürdige Inhalte verwenden, da Chromium dafür geringere Sicherheitsgarantien bietet."
                   },
                   "profile_preset": {
                     "anyOf": [

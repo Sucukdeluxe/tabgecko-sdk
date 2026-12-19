@@ -11870,6 +11870,7 @@ export class TabGeckoClient {
   postProfilesIdRestart(id: string, body: {
       headless?: boolean;
       headless_lightweight?: boolean;
+      swiftshader_webgl?: boolean;
       profile_preset?: "default" | "automation_lean";
       renderer_process_limit?: number;
       process_priority?: "normal" | "below_normal" | "idle";
@@ -12153,6 +12154,7 @@ export class TabGeckoClient {
   postProfilesIdStart(id: string, body: {
       headless?: boolean;
       headless_lightweight?: boolean;
+      swiftshader_webgl?: boolean;
       profile_preset?: "default" | "automation_lean";
       renderer_process_limit?: number;
       process_priority?: "normal" | "below_normal" | "idle";
@@ -13358,6 +13360,7 @@ export class TabGeckoClient {
       automation?: boolean;
       headless?: boolean;
       headless_lightweight?: boolean;
+      swiftshader_webgl?: boolean;
       profile_preset?: "default" | "automation_lean";
       renderer_process_limit?: number;
       process_priority?: "normal" | "below_normal" | "idle";
@@ -13453,6 +13456,7 @@ export class TabGeckoClient {
       automation?: boolean;
       headless?: boolean;
       headless_lightweight?: boolean;
+      swiftshader_webgl?: boolean;
       profile_preset?: "default" | "automation_lean";
       renderer_process_limit?: number;
       process_priority?: "normal" | "below_normal" | "idle";
@@ -13674,6 +13678,7 @@ export class TabGeckoClient {
       duration_seconds?: number;
       auto_close?: boolean;
       headless?: boolean;
+      swiftshader_webgl?: boolean;
       urls?: string[];
       cookies?: unknown;
       cookies_format?: "auto" | "json" | "netscape" | "header" | "storage_state" | "base64";

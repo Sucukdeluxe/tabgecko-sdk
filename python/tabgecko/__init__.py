@@ -7,7 +7,7 @@ from .client import (
     TabGeckoError,
 )
 
-__version__ = "0.7.28"
+__version__ = "0.7.29"
 
 __all__ = [
     "TabGeckoClient",
