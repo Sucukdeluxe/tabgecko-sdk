@@ -26,15 +26,15 @@ Official zero-dependency client SDKs (TypeScript, Python, C#), OpenAPI 3.x speci
 
 ---
 
-## Install the SDKs from source
+## Install the SDKs
 
-Use the repository root for these commands. The SDKs target TabGecko Desktop 0.7.27.
+Install Python from [PyPI](https://pypi.org/project/tabgecko/0.7.27/). For TypeScript and C#, use the repository root for the source commands below. The SDKs target TabGecko Desktop 0.7.27.
 The desktop app and its local API are required to run the examples.
 
 | Client | Build or install |
 | --- | --- |
 | TypeScript / JavaScript | `npm install --prefix typescript`, then `npm run build --prefix typescript`. From your project, run `npm install /path/to/tabgecko-sdk/typescript`. |
-| Python | `python -m pip install .` |
+| Python | `python -m pip install tabgecko==0.7.27` |
 | C# | From your .NET 8 project, run `dotnet add reference /path/to/tabgecko-sdk/csharp/TabGecko.Sdk.csproj`. |
 
 For packaged builds, the identifiers are `@tabgecko/sdk` (npm), `tabgecko` (PyPI), and `TabGecko.Sdk` (NuGet).
@@ -121,7 +121,7 @@ try {
 }
 ```
 
-## Python package from GitHub
+## Python package
 
 This repository includes a zero-dependency `pyproject.toml` package layout under `python/tabgecko/`:
 
@@ -136,7 +136,7 @@ client = TabGeckoClient(
 print(client.get_profiles(limit=10))
 ```
 
-Install directly from GitHub today:
+Alternatively, install from GitHub:
 
 ```bash
 pip install "git+https://github.com/Sucukdeluxe/tabgecko-sdk.git"
