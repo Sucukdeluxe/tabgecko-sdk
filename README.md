@@ -26,12 +26,26 @@ Official zero-dependency client SDKs (TypeScript, Python, C#), OpenAPI 3.x speci
 
 ---
 
+## Install the SDKs from source
+
+Use the repository root for these commands. The SDKs target TabGecko Desktop 0.7.27.
+The desktop app and its local API are required to run the examples.
+
+| Client | Build or install |
+| --- | --- |
+| TypeScript / JavaScript | `npm install --prefix typescript`, then `npm run build --prefix typescript`. From your project, run `npm install /path/to/tabgecko-sdk/typescript`. |
+| Python | `python -m pip install .` |
+| C# | From your .NET 8 project, run `dotnet add reference /path/to/tabgecko-sdk/csharp/TabGecko.Sdk.csproj`. |
+
+For packaged builds, the identifiers are `@tabgecko/sdk` (npm), `tabgecko` (PyPI), and `TabGecko.Sdk` (NuGet).
+The source instructions above work independently of registry availability.
+
 ## Quickstarts
 
 ### TypeScript / JavaScript (Node.js 18+)
 
 ```ts
-import { TabGeckoClient, TabGeckoError } from './typescript/src/index.js';
+import { TabGeckoClient, TabGeckoError } from '@tabgecko/sdk';
 
 const client = new TabGeckoClient({
   token: process.env.TABGECKO_API_TOKEN!,
@@ -91,7 +105,7 @@ Start a Chromium profile via `POST /api/v1/profiles/{id}/start` (or use `client.
 
 ```ts
 import { chromium } from 'playwright';
-import { TabGeckoClient } from './typescript/src/index.js';
+import { TabGeckoClient } from '@tabgecko/sdk';
 
 const client = new TabGeckoClient({ token: process.env.TABGECKO_API_TOKEN! });
 const { browser, close } = await client.connectPlaywright(process.env.TABGECKO_PROFILE_ID!, {
@@ -107,7 +121,7 @@ try {
 }
 ```
 
-## Python Package (`pip install tabgecko`)
+## Python package from GitHub
 
 This repository includes a zero-dependency `pyproject.toml` package layout under `python/tabgecko/`:
 

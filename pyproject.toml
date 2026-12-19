@@ -27,6 +27,10 @@ Documentation = "https://tabgecko.com/documentation/"
 Repository = "https://github.com/Sucukdeluxe/tabgecko-sdk"
 Issues = "https://github.com/Sucukdeluxe/tabgecko-sdk/issues"
 
+[tool.setuptools]
+package-dir = {"" = "python"}
+py-modules = ["adbrowser"]
+
 [tool.setuptools.packages.find]
 where = ["python"]
 include = ["tabgecko*"]
