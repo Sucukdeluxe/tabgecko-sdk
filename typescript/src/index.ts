@@ -8306,6 +8306,40 @@ export class TabGeckoClient {
   }
 
   /**
+   * Veraltete, von keinem Profil verwendete verwaltete Browserkerne aufräumen
+   *
+   * `POST /api/v1/kernels/prune`
+   */
+  postKernelsPrune(body: {
+      engine?: "chromium" | "firefox";
+      keep_rollback?: number;
+      dry_run?: boolean;
+    }): Promise<{
+      removed: {
+        id: string;
+        engine: string;
+        channel: string;
+        build: string;
+        freed_bytes: number;
+      }[];
+      kept: {
+        id: string;
+        engine: string;
+        channel: string;
+        build: string;
+        reason: string;
+      }[];
+      skipped: {
+        id: string;
+        build: string;
+        reason: string;
+      }[];
+      freed_bytes: number;
+    }> {
+    return this.request('POST', `/api/v1/kernels/prune`, undefined, body);
+  }
+
+  /**
    * Status und signierte verfügbare Kernel-Updates
    *
    * `GET /api/v1/kernels/updates`
@@ -11169,6 +11203,7 @@ export class TabGeckoClient {
    */
   postProfilesIdCacheClear(id: string, body: {
       types: ("cookies" | "local_storage" | "indexed_db" | "service_workers" | "history" | "passwords" | "bookmarks" | "extensions" | "extension_data" | "cache")[];
+      preserve_shader_cache?: boolean;
     }): Promise<{
       removed: string[];
     }> {
@@ -11834,10 +11869,17 @@ export class TabGeckoClient {
    */
   postProfilesIdRestart(id: string, body: {
       headless?: boolean;
+      headless_lightweight?: boolean;
+      profile_preset?: "default" | "automation_lean";
+      renderer_process_limit?: number;
+      process_priority?: "normal" | "below_normal" | "idle";
+      fast_stop?: boolean;
+      stop_grace_ms?: number;
       automation?: boolean;
       control_standby?: boolean;
       info_page_language?: "de" | "en";
       skip_proxy_check?: boolean;
+      proxy_check_timeout_ms?: number;
       stop_on_disconnect?: boolean;
       disconnect_grace_seconds?: number;
       enable_live_proxy_switch?: boolean;
@@ -11889,6 +11931,13 @@ export class TabGeckoClient {
           finalizing_start?: number;
           cleanup?: number;
           response?: number;
+        };
+        breakdown?: {
+          relay_setup_ms: number;
+          proxy_check_ms: number;
+          profile_prepare_ms: number;
+          process_spawn_ms: number;
+          cdp_ready_ms: number;
         };
         failed_phase?: string;
         error_code?: string;
@@ -11952,6 +12001,9 @@ export class TabGeckoClient {
       mode: "ref";
       proxy_id: string;
       persist?: boolean;
+      close_connections?: boolean;
+      clear_state?: boolean;
+      reset_tabs?: boolean;
     } | {
       mode: "inline";
       protocol: "http" | "https" | "socks4" | "socks4a" | "socks5" | "socks5h";
@@ -11960,15 +12012,24 @@ export class TabGeckoClient {
       username?: string | null;
       password?: string | null;
       persist?: boolean;
+      close_connections?: boolean;
+      clear_state?: boolean;
+      reset_tabs?: boolean;
     } | {
       mode: "none";
       persist?: boolean;
+      close_connections?: boolean;
+      clear_state?: boolean;
+      reset_tabs?: boolean;
     }): Promise<{
       profile_id: string;
       mode: "ref" | "inline" | "none";
       proxy_id: null | string;
       relay_port: number;
       persisted: boolean;
+      closed_connections: number;
+      state_cleared: boolean;
+      duration_ms: number;
       switched_at: number;
     }> {
     return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/runtime/proxy`, undefined, body);
@@ -12091,10 +12152,17 @@ export class TabGeckoClient {
    */
   postProfilesIdStart(id: string, body: {
       headless?: boolean;
+      headless_lightweight?: boolean;
+      profile_preset?: "default" | "automation_lean";
+      renderer_process_limit?: number;
+      process_priority?: "normal" | "below_normal" | "idle";
+      fast_stop?: boolean;
+      stop_grace_ms?: number;
       automation?: boolean;
       control_standby?: boolean;
       info_page_language?: "de" | "en";
       skip_proxy_check?: boolean;
+      proxy_check_timeout_ms?: number;
       stop_on_disconnect?: boolean;
       disconnect_grace_seconds?: number;
       enable_live_proxy_switch?: boolean;
@@ -12146,6 +12214,13 @@ export class TabGeckoClient {
           cleanup?: number;
           response?: number;
         };
+        breakdown?: {
+          relay_setup_ms: number;
+          proxy_check_ms: number;
+          profile_prepare_ms: number;
+          process_spawn_ms: number;
+          cdp_ready_ms: number;
+        };
         failed_phase?: string;
         error_code?: string;
       };
@@ -12158,11 +12233,14 @@ export class TabGeckoClient {
    *
    * `POST /api/v1/profiles/{id}/stop`
    */
-  postProfilesIdStop(id: string): Promise<{
+  postProfilesIdStop(id: string, body: {
+      fast_stop?: boolean;
+      stop_grace_ms?: number;
+    }): Promise<{
       profile_id: string;
       state: string;
     }> {
-    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/stop`, undefined, undefined);
+    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/stop`, undefined, body);
   }
 
   /**
@@ -13250,6 +13328,7 @@ export class TabGeckoClient {
   postRuntimeBatchCacheClear(body: {
       ids: string[];
       types: ("cookies" | "local_storage" | "indexed_db" | "service_workers" | "history" | "passwords" | "bookmarks" | "extensions" | "extension_data" | "cache")[];
+      preserve_shader_cache?: boolean;
     }): Promise<{
       succeeded: number;
       failed: number;
@@ -13278,8 +13357,16 @@ export class TabGeckoClient {
       force?: boolean;
       automation?: boolean;
       headless?: boolean;
+      headless_lightweight?: boolean;
+      profile_preset?: "default" | "automation_lean";
+      renderer_process_limit?: number;
+      process_priority?: "normal" | "below_normal" | "idle";
       info_page_language?: "de" | "en";
       skip_proxy_check?: boolean;
+      proxy_check_timeout_ms?: number;
+      enable_live_proxy_switch?: boolean;
+      fast_stop?: boolean;
+      stop_grace_ms?: number;
     }): Promise<{
       succeeded: number;
       failed: number;
@@ -13338,6 +13425,13 @@ export class TabGeckoClient {
               cleanup?: number;
               response?: number;
             };
+            breakdown?: {
+              relay_setup_ms: number;
+              proxy_check_ms: number;
+              profile_prepare_ms: number;
+              process_spawn_ms: number;
+              cdp_ready_ms: number;
+            };
             failed_phase?: string;
             error_code?: string;
           };
@@ -13358,8 +13452,16 @@ export class TabGeckoClient {
       ids: string[];
       automation?: boolean;
       headless?: boolean;
+      headless_lightweight?: boolean;
+      profile_preset?: "default" | "automation_lean";
+      renderer_process_limit?: number;
+      process_priority?: "normal" | "below_normal" | "idle";
       info_page_language?: "de" | "en";
       skip_proxy_check?: boolean;
+      proxy_check_timeout_ms?: number;
+      enable_live_proxy_switch?: boolean;
+      fast_stop?: boolean;
+      stop_grace_ms?: number;
     }): Promise<{
       succeeded: number;
       failed: number;
@@ -13417,6 +13519,13 @@ export class TabGeckoClient {
               finalizing_start?: number;
               cleanup?: number;
               response?: number;
+            };
+            breakdown?: {
+              relay_setup_ms: number;
+              proxy_check_ms: number;
+              profile_prepare_ms: number;
+              process_spawn_ms: number;
+              cdp_ready_ms: number;
             };
             failed_phase?: string;
             error_code?: string;
@@ -13618,6 +13727,13 @@ export class TabGeckoClient {
           finalizing_start?: number;
           cleanup?: number;
           response?: number;
+        };
+        breakdown?: {
+          relay_setup_ms: number;
+          proxy_check_ms: number;
+          profile_prepare_ms: number;
+          process_spawn_ms: number;
+          cdp_ready_ms: number;
         };
         failed_phase?: string;
         error_code?: string;

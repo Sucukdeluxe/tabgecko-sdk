@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "TabGecko Local API",
-    "version": "0.7.27",
+    "version": "0.7.28",
     "description": "x-required-scopes lists the fixed route-level scopes (all required, subject to admin/session privileges). An empty list does not imply public access; security determines authentication. Action- and resource-dependent checks can require additional permissions, including RPA execution, secrets, cookies and transfers."
   },
   "components": {
@@ -101013,6 +101013,38 @@
                           },
                           "additionalProperties": false
                         },
+                        "breakdown": {
+                          "type": "object",
+                          "required": [
+                            "relay_setup_ms",
+                            "proxy_check_ms",
+                            "profile_prepare_ms",
+                            "process_spawn_ms",
+                            "cdp_ready_ms"
+                          ],
+                          "properties": {
+                            "relay_setup_ms": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "proxy_check_ms": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "profile_prepare_ms": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "process_spawn_ms": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "cdp_ready_ms": {
+                              "type": "integer",
+                              "minimum": 0
+                            }
+                          }
+                        },
                         "failed_phase": {
                           "type": "string"
                         },
@@ -102003,6 +102035,61 @@
                     "type": "boolean",
                     "description": "Profil nur für diesen Start ohne sichtbares Fenster öffnen; gespeicherte Startargumente bleiben erhalten."
                   },
+                  "headless_lightweight": {
+                    "type": "boolean",
+                    "description": "Reduziert Chromium-Hilfsprozesse im Headless-Modus ohne Fingerabdruck-Änderungen."
+                  },
+                  "profile_preset": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "default"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "automation_lean"
+                        ]
+                      }
+                    ]
+                  },
+                  "renderer_process_limit": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 8
+                  },
+                  "process_priority": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "normal"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "below_normal"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "idle"
+                        ]
+                      }
+                    ]
+                  },
+                  "fast_stop": {
+                    "type": "boolean"
+                  },
+                  "stop_grace_ms": {
+                    "type": "integer",
+                    "minimum": 50,
+                    "maximum": 5000
+                  },
                   "automation": {
                     "type": "boolean",
                     "description": "API-Steuerung aktivieren (Standard: true); false öffnet ein normales Windows-Profilfenster ohne Debug-Endpunkt."
@@ -102029,6 +102116,11 @@
                   },
                   "skip_proxy_check": {
                     "type": "boolean"
+                  },
+                  "proxy_check_timeout_ms": {
+                    "type": "integer",
+                    "minimum": 500,
+                    "maximum": 60000
                   },
                   "stop_on_disconnect": {
                     "type": "boolean",
@@ -102313,6 +102405,38 @@
                           },
                           "additionalProperties": false
                         },
+                        "breakdown": {
+                          "type": "object",
+                          "required": [
+                            "relay_setup_ms",
+                            "proxy_check_ms",
+                            "profile_prepare_ms",
+                            "process_spawn_ms",
+                            "cdp_ready_ms"
+                          ],
+                          "properties": {
+                            "relay_setup_ms": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "proxy_check_ms": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "profile_prepare_ms": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "process_spawn_ms": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "cdp_ready_ms": {
+                              "type": "integer",
+                              "minimum": 0
+                            }
+                          }
+                        },
                         "failed_phase": {
                           "type": "string"
                         },
@@ -102371,6 +102495,15 @@
                         "maxLength": 64
                       },
                       "persist": {
+                        "type": "boolean"
+                      },
+                      "close_connections": {
+                        "type": "boolean"
+                      },
+                      "clear_state": {
+                        "type": "boolean"
+                      },
+                      "reset_tabs": {
                         "type": "boolean"
                       }
                     },
@@ -102457,6 +102590,15 @@
                       },
                       "persist": {
                         "type": "boolean"
+                      },
+                      "close_connections": {
+                        "type": "boolean"
+                      },
+                      "clear_state": {
+                        "type": "boolean"
+                      },
+                      "reset_tabs": {
+                        "type": "boolean"
                       }
                     },
                     "additionalProperties": false
@@ -102474,6 +102616,15 @@
                         ]
                       },
                       "persist": {
+                        "type": "boolean"
+                      },
+                      "close_connections": {
+                        "type": "boolean"
+                      },
+                      "clear_state": {
+                        "type": "boolean"
+                      },
+                      "reset_tabs": {
                         "type": "boolean"
                       }
                     },
@@ -102512,6 +102663,9 @@
                     "proxy_id",
                     "relay_port",
                     "persisted",
+                    "closed_connections",
+                    "state_cleared",
+                    "duration_ms",
                     "switched_at"
                   ],
                   "properties": {
@@ -102554,6 +102708,17 @@
                     "persisted": {
                       "type": "boolean"
                     },
+                    "closed_connections": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "state_cleared": {
+                      "type": "boolean"
+                    },
+                    "duration_ms": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
                     "switched_at": {
                       "type": "integer"
                     }
@@ -102592,6 +102757,61 @@
                     "type": "boolean",
                     "description": "Profil nur für diesen Start ohne sichtbares Fenster öffnen; gespeicherte Startargumente bleiben erhalten."
                   },
+                  "headless_lightweight": {
+                    "type": "boolean",
+                    "description": "Reduziert Chromium-Hilfsprozesse im Headless-Modus ohne Fingerabdruck-Änderungen."
+                  },
+                  "profile_preset": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "default"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "automation_lean"
+                        ]
+                      }
+                    ]
+                  },
+                  "renderer_process_limit": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 8
+                  },
+                  "process_priority": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "normal"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "below_normal"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "idle"
+                        ]
+                      }
+                    ]
+                  },
+                  "fast_stop": {
+                    "type": "boolean"
+                  },
+                  "stop_grace_ms": {
+                    "type": "integer",
+                    "minimum": 50,
+                    "maximum": 5000
+                  },
                   "automation": {
                     "type": "boolean",
                     "description": "API-Steuerung aktivieren (Standard: true); false öffnet ein normales Windows-Profilfenster ohne Debug-Endpunkt."
@@ -102618,6 +102838,11 @@
                   },
                   "skip_proxy_check": {
                     "type": "boolean"
+                  },
+                  "proxy_check_timeout_ms": {
+                    "type": "integer",
+                    "minimum": 500,
+                    "maximum": 60000
                   },
                   "stop_on_disconnect": {
                     "type": "boolean",
@@ -102905,6 +103130,38 @@
                           },
                           "additionalProperties": false
                         },
+                        "breakdown": {
+                          "type": "object",
+                          "required": [
+                            "relay_setup_ms",
+                            "proxy_check_ms",
+                            "profile_prepare_ms",
+                            "process_spawn_ms",
+                            "cdp_ready_ms"
+                          ],
+                          "properties": {
+                            "relay_setup_ms": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "proxy_check_ms": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "profile_prepare_ms": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "process_spawn_ms": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "cdp_ready_ms": {
+                              "type": "integer",
+                              "minimum": 0
+                            }
+                          }
+                        },
                         "failed_phase": {
                           "type": "string"
                         },
@@ -103159,6 +103416,27 @@
         "tags": [
           "Laufzeit"
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "fast_stop": {
+                    "type": "boolean"
+                  },
+                  "stop_grace_ms": {
+                    "type": "integer",
+                    "minimum": 50,
+                    "maximum": 5000
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
         "parameters": [
           {
             "schema": {
@@ -103752,6 +104030,52 @@
                   "headless": {
                     "type": "boolean"
                   },
+                  "headless_lightweight": {
+                    "type": "boolean"
+                  },
+                  "profile_preset": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "default"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "automation_lean"
+                        ]
+                      }
+                    ]
+                  },
+                  "renderer_process_limit": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 8
+                  },
+                  "process_priority": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "normal"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "below_normal"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "idle"
+                        ]
+                      }
+                    ]
+                  },
                   "info_page_language": {
                     "anyOf": [
                       {
@@ -103770,6 +104094,22 @@
                   },
                   "skip_proxy_check": {
                     "type": "boolean"
+                  },
+                  "proxy_check_timeout_ms": {
+                    "type": "integer",
+                    "minimum": 500,
+                    "maximum": 60000
+                  },
+                  "enable_live_proxy_switch": {
+                    "type": "boolean"
+                  },
+                  "fast_stop": {
+                    "type": "boolean"
+                  },
+                  "stop_grace_ms": {
+                    "type": "integer",
+                    "minimum": 50,
+                    "maximum": 5000
                   }
                 },
                 "additionalProperties": false
@@ -104078,6 +104418,38 @@
                                           }
                                         },
                                         "additionalProperties": false
+                                      },
+                                      "breakdown": {
+                                        "type": "object",
+                                        "required": [
+                                          "relay_setup_ms",
+                                          "proxy_check_ms",
+                                          "profile_prepare_ms",
+                                          "process_spawn_ms",
+                                          "cdp_ready_ms"
+                                        ],
+                                        "properties": {
+                                          "relay_setup_ms": {
+                                            "type": "integer",
+                                            "minimum": 0
+                                          },
+                                          "proxy_check_ms": {
+                                            "type": "integer",
+                                            "minimum": 0
+                                          },
+                                          "profile_prepare_ms": {
+                                            "type": "integer",
+                                            "minimum": 0
+                                          },
+                                          "process_spawn_ms": {
+                                            "type": "integer",
+                                            "minimum": 0
+                                          },
+                                          "cdp_ready_ms": {
+                                            "type": "integer",
+                                            "minimum": 0
+                                          }
+                                        }
                                       },
                                       "failed_phase": {
                                         "type": "string"
@@ -104394,6 +104766,52 @@
                   "headless": {
                     "type": "boolean"
                   },
+                  "headless_lightweight": {
+                    "type": "boolean"
+                  },
+                  "profile_preset": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "default"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "automation_lean"
+                        ]
+                      }
+                    ]
+                  },
+                  "renderer_process_limit": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 8
+                  },
+                  "process_priority": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "normal"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "below_normal"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "idle"
+                        ]
+                      }
+                    ]
+                  },
                   "info_page_language": {
                     "anyOf": [
                       {
@@ -104412,6 +104830,22 @@
                   },
                   "skip_proxy_check": {
                     "type": "boolean"
+                  },
+                  "proxy_check_timeout_ms": {
+                    "type": "integer",
+                    "minimum": 500,
+                    "maximum": 60000
+                  },
+                  "enable_live_proxy_switch": {
+                    "type": "boolean"
+                  },
+                  "fast_stop": {
+                    "type": "boolean"
+                  },
+                  "stop_grace_ms": {
+                    "type": "integer",
+                    "minimum": 50,
+                    "maximum": 5000
                   }
                 },
                 "additionalProperties": false
@@ -104721,6 +105155,38 @@
                                         },
                                         "additionalProperties": false
                                       },
+                                      "breakdown": {
+                                        "type": "object",
+                                        "required": [
+                                          "relay_setup_ms",
+                                          "proxy_check_ms",
+                                          "profile_prepare_ms",
+                                          "process_spawn_ms",
+                                          "cdp_ready_ms"
+                                        ],
+                                        "properties": {
+                                          "relay_setup_ms": {
+                                            "type": "integer",
+                                            "minimum": 0
+                                          },
+                                          "proxy_check_ms": {
+                                            "type": "integer",
+                                            "minimum": 0
+                                          },
+                                          "profile_prepare_ms": {
+                                            "type": "integer",
+                                            "minimum": 0
+                                          },
+                                          "process_spawn_ms": {
+                                            "type": "integer",
+                                            "minimum": 0
+                                          },
+                                          "cdp_ready_ms": {
+                                            "type": "integer",
+                                            "minimum": 0
+                                          }
+                                        }
+                                      },
                                       "failed_phase": {
                                         "type": "string"
                                       },
@@ -104852,6 +105318,9 @@
                       ]
                     },
                     "minItems": 1
+                  },
+                  "preserve_shader_cache": {
+                    "type": "boolean"
                   }
                 },
                 "additionalProperties": false
@@ -105032,6 +105501,9 @@
                       ]
                     },
                     "minItems": 1
+                  },
+                  "preserve_shader_cache": {
+                    "type": "boolean"
                   }
                 },
                 "additionalProperties": false
@@ -105583,6 +106055,171 @@
                     },
                     "removed": {
                       "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "HTTP error envelope. The status and error.code identify the failure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/kernels/prune": {
+      "post": {
+        "summary": "Veraltete, von keinem Profil verwendete verwaltete Browserkerne aufräumen",
+        "tags": [
+          "Kerne"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "engine": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "chromium"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "firefox"
+                        ]
+                      }
+                    ]
+                  },
+                  "keep_rollback": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 10
+                  },
+                  "dry_run": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "x-required-scopes": [
+          "kernels:manage"
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "removed",
+                    "kept",
+                    "skipped",
+                    "freed_bytes"
+                  ],
+                  "properties": {
+                    "removed": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "engine",
+                          "channel",
+                          "build",
+                          "freed_bytes"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "engine": {
+                            "type": "string"
+                          },
+                          "channel": {
+                            "type": "string"
+                          },
+                          "build": {
+                            "type": "string"
+                          },
+                          "freed_bytes": {
+                            "type": "integer",
+                            "minimum": 0
+                          }
+                        }
+                      }
+                    },
+                    "kept": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "engine",
+                          "channel",
+                          "build",
+                          "reason"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "engine": {
+                            "type": "string"
+                          },
+                          "channel": {
+                            "type": "string"
+                          },
+                          "build": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    },
+                    "skipped": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "build",
+                          "reason"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "build": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    },
+                    "freed_bytes": {
+                      "type": "integer",
+                      "minimum": 0
                     }
                   }
                 }

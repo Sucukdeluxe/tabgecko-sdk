@@ -959,6 +959,10 @@ namespace TabGecko.Sdk
     public Task<JsonElement> PostKernelsLocalAsync(object body, CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Post, $"/api/v1/kernels/local", null, body, cancellationToken);
 
+    /// <summary>Veraltete, von keinem Profil verwendete verwaltete Browserkerne aufräumen (<c>POST /api/v1/kernels/prune</c>)</summary>
+    public Task<JsonElement> PostKernelsPruneAsync(object body, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Post, $"/api/v1/kernels/prune", null, body, cancellationToken);
+
     /// <summary>Status und signierte verfügbare Kernel-Updates (<c>GET /api/v1/kernels/updates</c>)</summary>
     public Task<JsonElement> GetKernelsUpdatesAsync(CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Get, $"/api/v1/kernels/updates", null, null, cancellationToken);
@@ -1336,8 +1340,8 @@ namespace TabGecko.Sdk
         SendAsync(HttpMethod.Post, $"/api/v1/profiles/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/start", null, body, cancellationToken);
 
     /// <summary>Profil regulär beenden (API oder Fensterverwaltung, nach Zeitlimit hart) (<c>POST /api/v1/profiles/{id}/stop</c>)</summary>
-    public Task<JsonElement> PostProfilesIdStopAsync(string id, CancellationToken cancellationToken = default) =>
-        SendAsync(HttpMethod.Post, $"/api/v1/profiles/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/stop", null, null, cancellationToken);
+    public Task<JsonElement> PostProfilesIdStopAsync(string id, object body, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Post, $"/api/v1/profiles/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/stop", null, body, cancellationToken);
 
     /// <summary>Playwright-kompatibles storageState (Cookies und optional Local Storage) exportieren (<c>GET /api/v1/profiles/{id}/storage-state</c>)</summary>
     public Task<JsonElement> GetProfilesIdStorageStateAsync(string id, string? origins = null, CancellationToken cancellationToken = default) =>

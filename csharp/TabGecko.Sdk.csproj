@@ -7,15 +7,13 @@
     <ImplicitUsings>disable</ImplicitUsings>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <PackageId>TabGecko.Sdk</PackageId>
-    <Version>0.7.27</Version>
-    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <Version>0.7.28</Version>
     <Authors>TabGecko</Authors>
     <Description>Official C# SDK for the TabGecko Local API (zero external dependencies)</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <RepositoryUrl>https://github.com/Sucukdeluxe/tabgecko-sdk</RepositoryUrl>
   </PropertyGroup>
   <ItemGroup>
-    <None Include="../README.md" Pack="true" PackagePath="/" />
     <Compile Include="TabGeckoClient.cs" />
   </ItemGroup>
 </Project>

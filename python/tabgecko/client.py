@@ -1396,6 +1396,12 @@ class TabGeckoClient:
         POST /api/v1/kernels/local"""
         return self._request("POST", "/api/v1/kernels/local", None, body)
 
+    def post_kernels_prune(self, body):
+        """Veraltete, von keinem Profil verwendete verwaltete Browserkerne aufräumen
+
+        POST /api/v1/kernels/prune"""
+        return self._request("POST", "/api/v1/kernels/prune", None, body)
+
     def get_kernels_updates(self):
         """Status und signierte verfügbare Kernel-Updates
 
@@ -1960,11 +1966,11 @@ class TabGeckoClient:
         POST /api/v1/profiles/{id}/start"""
         return self._request("POST", "/api/v1/profiles/" + _q(id) + "/start", None, body)
 
-    def post_profiles_id_stop(self, id):
+    def post_profiles_id_stop(self, id, body):
         """Profil regulär beenden (API oder Fensterverwaltung, nach Zeitlimit hart)
 
         POST /api/v1/profiles/{id}/stop"""
-        return self._request("POST", "/api/v1/profiles/" + _q(id) + "/stop", None, None)
+        return self._request("POST", "/api/v1/profiles/" + _q(id) + "/stop", None, body)
 
     def get_profiles_id_storage_state(self, id, *, origins=None):
         """Playwright-kompatibles storageState (Cookies und optional Local Storage) exportieren
