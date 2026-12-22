@@ -8373,6 +8373,11 @@ export class TabGeckoClient {
         version: string;
         platform: string;
       })[];
+      profile_majors?: ({
+        engine: "chromium" | "firefox";
+        major: number;
+        count: number;
+      })[];
       available: ({
         engine: string;
         channel: "stable" | "beta";
@@ -8426,6 +8431,11 @@ export class TabGeckoClient {
         version: string;
         platform: string;
       })[];
+      profile_majors?: ({
+        engine: "chromium" | "firefox";
+        major: number;
+        count: number;
+      })[];
       available: ({
         engine: string;
         channel: "stable" | "beta";
@@ -8478,6 +8488,11 @@ export class TabGeckoClient {
         channel: "stable" | "beta";
         version: string;
         platform: string;
+      })[];
+      profile_majors?: ({
+        engine: "chromium" | "firefox";
+        major: number;
+        count: number;
       })[];
       available: ({
         engine: string;
@@ -8585,6 +8600,11 @@ export class TabGeckoClient {
         channel: "stable" | "beta";
         version: string;
         platform: string;
+      })[];
+      profile_majors?: ({
+        engine: "chromium" | "firefox";
+        major: number;
+        count: number;
       })[];
       available: ({
         engine: string;

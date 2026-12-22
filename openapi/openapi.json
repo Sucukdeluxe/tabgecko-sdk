@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "TabGecko Local API",
-    "version": "0.7.29",
+    "version": "0.7.32",
     "description": "x-required-scopes lists the fixed route-level scopes (all required, subject to admin/session privileges). An empty list does not imply public access; security determines authentication. Action- and resource-dependent checks can require additional permissions, including RPA execution, secrets, cookies and transfers."
   },
   "components": {
@@ -75656,7 +75656,7 @@
                                 "anyOf": [
                                   {
                                     "type": "string",
-                                    "minLength": 1,
+                                    "minLength": 0,
                                     "maxLength": 256
                                   },
                                   {
@@ -75696,7 +75696,7 @@
                                       },
                                       "server": {
                                         "type": "string",
-                                        "minLength": 9,
+                                        "minLength": 0,
                                         "maxLength": 2048
                                       }
                                     },
@@ -76478,7 +76478,7 @@
                         "anyOf": [
                           {
                             "type": "string",
-                            "minLength": 1,
+                            "minLength": 0,
                             "maxLength": 256
                           },
                           {
@@ -76518,7 +76518,7 @@
                               },
                               "server": {
                                 "type": "string",
-                                "minLength": 9,
+                                "minLength": 0,
                                 "maxLength": 2048
                               }
                             },
@@ -77149,7 +77149,7 @@
                           "anyOf": [
                             {
                               "type": "string",
-                              "minLength": 1,
+                              "minLength": 0,
                               "maxLength": 256
                             },
                             {
@@ -77189,7 +77189,7 @@
                                 },
                                 "server": {
                                   "type": "string",
-                                  "minLength": 9,
+                                  "minLength": 0,
                                   "maxLength": 2048
                                 }
                               },
@@ -78122,7 +78122,7 @@
                               "anyOf": [
                                 {
                                   "type": "string",
-                                  "minLength": 1,
+                                  "minLength": 0,
                                   "maxLength": 256
                                 },
                                 {
@@ -78162,7 +78162,7 @@
                                     },
                                     "server": {
                                       "type": "string",
-                                      "minLength": 9,
+                                      "minLength": 0,
                                       "maxLength": 2048
                                     }
                                   },
@@ -78901,7 +78901,7 @@
                             "anyOf": [
                               {
                                 "type": "string",
-                                "minLength": 1,
+                                "minLength": 0,
                                 "maxLength": 256
                               },
                               {
@@ -78941,7 +78941,7 @@
                                   },
                                   "server": {
                                     "type": "string",
-                                    "minLength": 9,
+                                    "minLength": 0,
                                     "maxLength": 2048
                                   }
                                 },
@@ -79729,7 +79729,7 @@
                             "anyOf": [
                               {
                                 "type": "string",
-                                "minLength": 1,
+                                "minLength": 0,
                                 "maxLength": 256
                               },
                               {
@@ -79769,7 +79769,7 @@
                                   },
                                   "server": {
                                     "type": "string",
-                                    "minLength": 9,
+                                    "minLength": 0,
                                     "maxLength": 2048
                                   }
                                 },
@@ -80850,7 +80850,7 @@
                           "anyOf": [
                             {
                               "type": "string",
-                              "minLength": 1,
+                              "minLength": 0,
                               "maxLength": 256
                             },
                             {
@@ -80890,7 +80890,7 @@
                                 },
                                 "server": {
                                   "type": "string",
-                                  "minLength": 9,
+                                  "minLength": 0,
                                   "maxLength": 2048
                                 }
                               },
@@ -81664,7 +81664,7 @@
                               "anyOf": [
                                 {
                                   "type": "string",
-                                  "minLength": 1,
+                                  "minLength": 0,
                                   "maxLength": 256
                                 },
                                 {
@@ -81704,7 +81704,7 @@
                                     },
                                     "server": {
                                       "type": "string",
-                                      "minLength": 9,
+                                      "minLength": 0,
                                       "maxLength": 2048
                                     }
                                   },
@@ -82520,7 +82520,7 @@
                         "anyOf": [
                           {
                             "type": "string",
-                            "minLength": 1,
+                            "minLength": 0,
                             "maxLength": 256
                           },
                           {
@@ -82560,7 +82560,7 @@
                               },
                               "server": {
                                 "type": "string",
-                                "minLength": 9,
+                                "minLength": 0,
                                 "maxLength": 2048
                               }
                             },
@@ -83209,7 +83209,7 @@
                           "anyOf": [
                             {
                               "type": "string",
-                              "minLength": 1,
+                              "minLength": 0,
                               "maxLength": 256
                             },
                             {
@@ -83249,7 +83249,7 @@
                                 },
                                 "server": {
                                   "type": "string",
-                                  "minLength": 9,
+                                  "minLength": 0,
                                   "maxLength": 2048
                                 }
                               },
@@ -86676,7 +86676,7 @@
                                     "anyOf": [
                                       {
                                         "type": "string",
-                                        "minLength": 1,
+                                        "minLength": 0,
                                         "maxLength": 256
                                       },
                                       {
@@ -86716,7 +86716,7 @@
                                           },
                                           "server": {
                                             "type": "string",
-                                            "minLength": 9,
+                                            "minLength": 0,
                                             "maxLength": 2048
                                           }
                                         },
@@ -87027,7 +87027,7 @@
                             "anyOf": [
                               {
                                 "type": "string",
-                                "minLength": 1,
+                                "minLength": 0,
                                 "maxLength": 256
                               },
                               {
@@ -87067,7 +87067,7 @@
                                   },
                                   "server": {
                                     "type": "string",
-                                    "minLength": 9,
+                                    "minLength": 0,
                                     "maxLength": 2048
                                   }
                                 },
@@ -87433,7 +87433,7 @@
                               "anyOf": [
                                 {
                                   "type": "string",
-                                  "minLength": 1,
+                                  "minLength": 0,
                                   "maxLength": 256
                                 },
                                 {
@@ -87473,7 +87473,7 @@
                                     },
                                     "server": {
                                       "type": "string",
-                                      "minLength": 9,
+                                      "minLength": 0,
                                       "maxLength": 2048
                                     }
                                   },
@@ -87842,7 +87842,7 @@
                                     "anyOf": [
                                       {
                                         "type": "string",
-                                        "minLength": 1,
+                                        "minLength": 0,
                                         "maxLength": 256
                                       },
                                       {
@@ -87882,7 +87882,7 @@
                                           },
                                           "server": {
                                             "type": "string",
-                                            "minLength": 9,
+                                            "minLength": 0,
                                             "maxLength": 2048
                                           }
                                         },
@@ -88231,7 +88231,7 @@
                               "anyOf": [
                                 {
                                   "type": "string",
-                                  "minLength": 1,
+                                  "minLength": 0,
                                   "maxLength": 256
                                 },
                                 {
@@ -88271,7 +88271,7 @@
                                     },
                                     "server": {
                                       "type": "string",
-                                      "minLength": 9,
+                                      "minLength": 0,
                                       "maxLength": 2048
                                     }
                                   },
@@ -88579,7 +88579,7 @@
                             "anyOf": [
                               {
                                 "type": "string",
-                                "minLength": 1,
+                                "minLength": 0,
                                 "maxLength": 256
                               },
                               {
@@ -88619,7 +88619,7 @@
                                   },
                                   "server": {
                                     "type": "string",
-                                    "minLength": 9,
+                                    "minLength": 0,
                                     "maxLength": 2048
                                   }
                                 },
@@ -89004,7 +89004,7 @@
                               "anyOf": [
                                 {
                                   "type": "string",
-                                  "minLength": 1,
+                                  "minLength": 0,
                                   "maxLength": 256
                                 },
                                 {
@@ -89044,7 +89044,7 @@
                                     },
                                     "server": {
                                       "type": "string",
-                                      "minLength": 9,
+                                      "minLength": 0,
                                       "maxLength": 2048
                                     }
                                   },
@@ -100460,7 +100460,7 @@
                             "anyOf": [
                               {
                                 "type": "string",
-                                "minLength": 1,
+                                "minLength": 0,
                                 "maxLength": 256
                               },
                               {
@@ -100500,7 +100500,7 @@
                                   },
                                   "server": {
                                     "type": "string",
-                                    "minLength": 9,
+                                    "minLength": 0,
                                     "maxLength": 2048
                                   }
                                 },
@@ -101596,7 +101596,7 @@
                               "anyOf": [
                                 {
                                   "type": "string",
-                                  "minLength": 1,
+                                  "minLength": 0,
                                   "maxLength": 256
                                 },
                                 {
@@ -101636,7 +101636,7 @@
                                     },
                                     "server": {
                                       "type": "string",
-                                      "minLength": 9,
+                                      "minLength": 0,
                                       "maxLength": 2048
                                     }
                                   },
@@ -107044,6 +107044,41 @@
                         }
                       }
                     },
+                    "profile_majors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "engine",
+                          "major",
+                          "count"
+                        ],
+                        "properties": {
+                          "engine": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "chromium"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "firefox"
+                                ]
+                              }
+                            ]
+                          },
+                          "major": {
+                            "type": "integer"
+                          },
+                          "count": {
+                            "type": "integer"
+                          }
+                        }
+                      }
+                    },
                     "available": {
                       "type": "array",
                       "items": {
@@ -107462,6 +107497,41 @@
                         }
                       }
                     },
+                    "profile_majors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "engine",
+                          "major",
+                          "count"
+                        ],
+                        "properties": {
+                          "engine": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "chromium"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "firefox"
+                                ]
+                              }
+                            ]
+                          },
+                          "major": {
+                            "type": "integer"
+                          },
+                          "count": {
+                            "type": "integer"
+                          }
+                        }
+                      }
+                    },
                     "available": {
                       "type": "array",
                       "items": {
@@ -107760,6 +107830,41 @@
                         }
                       }
                     },
+                    "profile_majors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "engine",
+                          "major",
+                          "count"
+                        ],
+                        "properties": {
+                          "engine": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "chromium"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "firefox"
+                                ]
+                              }
+                            ]
+                          },
+                          "major": {
+                            "type": "integer"
+                          },
+                          "count": {
+                            "type": "integer"
+                          }
+                        }
+                      }
+                    },
                     "available": {
                       "type": "array",
                       "items": {
@@ -108034,6 +108139,41 @@
                           },
                           "platform": {
                             "type": "string"
+                          }
+                        }
+                      }
+                    },
+                    "profile_majors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "engine",
+                          "major",
+                          "count"
+                        ],
+                        "properties": {
+                          "engine": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "chromium"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "firefox"
+                                ]
+                              }
+                            ]
+                          },
+                          "major": {
+                            "type": "integer"
+                          },
+                          "count": {
+                            "type": "integer"
                           }
                         }
                       }
@@ -122680,7 +122820,7 @@
                             "anyOf": [
                               {
                                 "type": "string",
-                                "minLength": 1,
+                                "minLength": 0,
                                 "maxLength": 256
                               },
                               {
@@ -122720,7 +122860,7 @@
                                   },
                                   "server": {
                                     "type": "string",
-                                    "minLength": 9,
+                                    "minLength": 0,
                                     "maxLength": 2048
                                   }
                                 },
@@ -123448,7 +123588,7 @@
                             "anyOf": [
                               {
                                 "type": "string",
-                                "minLength": 1,
+                                "minLength": 0,
                                 "maxLength": 256
                               },
                               {
@@ -123488,7 +123628,7 @@
                                   },
                                   "server": {
                                     "type": "string",
-                                    "minLength": 9,
+                                    "minLength": 0,
                                     "maxLength": 2048
                                   }
                                 },
