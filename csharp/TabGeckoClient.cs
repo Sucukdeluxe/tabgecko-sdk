@@ -329,6 +329,23 @@ namespace TabGecko.Sdk
             string path,
             List<KeyValuePair<string, string>>? query,
             object? body,
+            CancellationToken cancellationToken) =>
+            (await SendCoreAsync(method, path, query, body, false, cancellationToken).ConfigureAwait(false)).Json;
+
+        private async Task<byte[]> SendBinaryAsync(
+            HttpMethod method,
+            string path,
+            List<KeyValuePair<string, string>>? query,
+            object? body,
+            CancellationToken cancellationToken) =>
+            (await SendCoreAsync(method, path, query, body, true, cancellationToken).ConfigureAwait(false)).Content;
+
+        private async Task<(JsonElement Json, byte[] Content)> SendCoreAsync(
+            HttpMethod method,
+            string path,
+            List<KeyValuePair<string, string>>? query,
+            object? body,
+            bool binary,
             CancellationToken cancellationToken)
         {
             var url = path.TrimStart('/');
@@ -352,6 +369,8 @@ namespace TabGecko.Sdk
                         await Task.Delay(delay, cancellationToken).ConfigureAwait(false);
                     continue;
                 }
+                if (binary && response.IsSuccessStatusCode)
+                    return (default, await response.Content.ReadAsByteArrayAsync(cancellationToken).ConfigureAwait(false));
                 var text = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
                 JsonElement data = default;
                 if (!string.IsNullOrEmpty(text))
@@ -379,13 +398,25 @@ namespace TabGecko.Sdk
                     }
                     throw CreateException((int)response.StatusCode, code, message, details, requestId, retryAfter);
                 }
-                return data;
+                return (data, Array.Empty<byte>());
             }
         }
 
     /// <summary>Serverbestätigten Kontostatus abrufen (<c>GET /api/v1/account/status</c>)</summary>
     public Task<JsonElement> GetAccountStatusAsync(CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Get, $"/api/v1/account/status", null, null, cancellationToken);
+
+    /// <summary>Zugriffsregeln für MCP-Zugänge lesen (<c>GET /api/v1/agent-policies</c>)</summary>
+    public Task<JsonElement> GetAgentPoliciesAsync(CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Get, $"/api/v1/agent-policies", null, null, cancellationToken);
+
+    /// <summary>Zugriffsregeln für einen MCP-Zugang oder als Standard festlegen (<c>PUT /api/v1/agent-policies/{id}</c>)</summary>
+    public Task<JsonElement> PutAgentPoliciesIdAsync(string id, object body, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Put, $"/api/v1/agent-policies/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}", null, body, cancellationToken);
+
+    /// <summary>Zugriffsregeln eines MCP-Zugangs entfernen (<c>DELETE /api/v1/agent-policies/{id}</c>)</summary>
+    public Task<JsonElement> DeleteAgentPoliciesIdAsync(string id, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Delete, $"/api/v1/agent-policies/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}", null, null, cancellationToken);
 
     /// <summary>Audit-Log mit Filtern, neueste zuerst; Weiterblättern über before_seq (<c>GET /api/v1/audit</c>)</summary>
     public Task<JsonElement> GetAuditAsync(string? category = null, long? from = null, long? to = null, string? action = null, string? source = null, string? actorType = null, string? entityId = null, long? entityNo = null, string? result = null, string? search = null, string? requestId = null, long? beforeSeq = null, long? limit = null, CancellationToken cancellationToken = default) =>
@@ -410,6 +441,22 @@ namespace TabGecko.Sdk
     /// <summary>Cookie-Roboter ausführen: Profile optional headless öffnen, Zieladressen mit Scrollen und Verweildauer besuchen und Cookies speichern (<c>POST /api/v1/automation/cookie-robot/run</c>)</summary>
     public Task<JsonElement> PostAutomationCookieRobotRunAsync(object body, CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Post, $"/api/v1/automation/cookie-robot/run", null, body, cancellationToken);
+
+    /// <summary>Zeitpläne des Cookie-Roboters auflisten (<c>GET /api/v1/automation/cookie-robot/schedules</c>)</summary>
+    public Task<JsonElement> GetAutomationCookieRobotSchedulesAsync(CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Get, $"/api/v1/automation/cookie-robot/schedules", null, null, cancellationToken);
+
+    /// <summary>Zeitplan für den Cookie-Roboter anlegen (<c>POST /api/v1/automation/cookie-robot/schedules</c>)</summary>
+    public Task<JsonElement> PostAutomationCookieRobotSchedulesAsync(object body, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Post, $"/api/v1/automation/cookie-robot/schedules", null, body, cancellationToken);
+
+    /// <summary>Zeitplan des Cookie-Roboters ändern, pausieren oder fortsetzen (<c>PATCH /api/v1/automation/cookie-robot/schedules/{id}</c>)</summary>
+    public Task<JsonElement> PatchAutomationCookieRobotSchedulesIdAsync(string id, object body, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Patch, $"/api/v1/automation/cookie-robot/schedules/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}", null, body, cancellationToken);
+
+    /// <summary>Zeitplan des Cookie-Roboters löschen (<c>DELETE /api/v1/automation/cookie-robot/schedules/{id}</c>)</summary>
+    public Task<JsonElement> DeleteAutomationCookieRobotSchedulesIdAsync(string id, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Delete, $"/api/v1/automation/cookie-robot/schedules/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}", null, null, cancellationToken);
 
     /// <summary>RPA-Dateien auflisten (<c>GET /api/v1/automation/files</c>)</summary>
     public Task<JsonElement> GetAutomationFilesAsync(CancellationToken cancellationToken = default) =>
@@ -446,6 +493,10 @@ namespace TabGecko.Sdk
     /// <summary>Ablaufgruppe umbenennen oder Zuordnung entfernen (<c>PUT /api/v1/automation/groups</c>)</summary>
     public Task<JsonElement> PutAutomationGroupsAsync(object body, CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Put, $"/api/v1/automation/groups", null, body, cancellationToken);
+
+    /// <summary>Alle RPA-Schritte mit Pflichtfeldern, Feldschemas und Beispiel auflisten (<c>GET /api/v1/automation/node-types</c>)</summary>
+    public Task<JsonElement> GetAutomationNodeTypesAsync(CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Get, $"/api/v1/automation/node-types", null, null, cancellationToken);
 
     /// <summary>Ausgewählte Abläufe und Vorlagen als verschlüsseltes Paket exportieren (<c>POST /api/v1/automation/package/export</c>)</summary>
     public Task<JsonElement> PostAutomationPackageExportAsync(object body, CancellationToken cancellationToken = default) =>
@@ -619,21 +670,25 @@ namespace TabGecko.Sdk
     public Task<JsonElement> DeleteAutomationWorkflowsIdAsync(string id, CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Delete, $"/api/v1/automation/workflows/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}", null, null, cancellationToken);
 
+    /// <summary>Ablauf als Playwright-Code ausgeben (<c>GET /api/v1/automation/workflows/{id}/code</c>)</summary>
+    public Task<JsonElement> GetAutomationWorkflowsIdCodeAsync(string id, string? language = null, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Get, $"/api/v1/automation/workflows/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/code", Query(("language", language)), null, cancellationToken);
+
     /// <summary>Ablauf oder eigene Vorlage kopieren (<c>POST /api/v1/automation/workflows/{id}/copy</c>)</summary>
     public Task<JsonElement> PostAutomationWorkflowsIdCopyAsync(string id, object body, CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Post, $"/api/v1/automation/workflows/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/copy", null, body, cancellationToken);
 
     /// <summary>RPA-Aufgabe einmalig auf mehreren Profilen starten; gespeicherte Zuordnung bleibt erhalten (<c>POST /api/v1/automation/workflows/{id}/profiles/run</c>)</summary>
-    public Task<JsonElement> PostAutomationWorkflowsIdProfilesRunAsync(string id, object body, CancellationToken cancellationToken = default) =>
-        SendAsync(HttpMethod.Post, $"/api/v1/automation/workflows/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/profiles/run", null, body, cancellationToken);
+    public Task<JsonElement> PostAutomationWorkflowsIdProfilesRunAsync(string id, object body, string? operationId = null, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Post, $"/api/v1/automation/workflows/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/profiles/run", Query(("operation_id", operationId)), body, cancellationToken);
 
     /// <summary>RPA-Aufgabe einmalig auf einem Profil starten; gespeicherte Zuordnung bleibt erhalten (<c>POST /api/v1/automation/workflows/{id}/profiles/{profileId}/run</c>)</summary>
-    public Task<JsonElement> PostAutomationWorkflowsIdProfilesProfileidRunAsync(string id, string profileId, CancellationToken cancellationToken = default) =>
-        SendAsync(HttpMethod.Post, $"/api/v1/automation/workflows/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/profiles/{Uri.EscapeDataString(profileId.ToString(CultureInfo.InvariantCulture))}/run", null, null, cancellationToken);
+    public Task<JsonElement> PostAutomationWorkflowsIdProfilesProfileidRunAsync(string id, string profileId, string? operationId = null, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Post, $"/api/v1/automation/workflows/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/profiles/{Uri.EscapeDataString(profileId.ToString(CultureInfo.InvariantCulture))}/run", Query(("operation_id", operationId)), null, cancellationToken);
 
-    /// <summary>RPA-Aufgabe starten (<c>POST /api/v1/automation/workflows/{id}/run</c>)</summary>
-    public Task<JsonElement> PostAutomationWorkflowsIdRunAsync(string id, CancellationToken cancellationToken = default) =>
-        SendAsync(HttpMethod.Post, $"/api/v1/automation/workflows/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/run", null, null, cancellationToken);
+    /// <summary>RPA-Aufgabe starten; dieselbe operation_id startet nur einmal (<c>POST /api/v1/automation/workflows/{id}/run</c>)</summary>
+    public Task<JsonElement> PostAutomationWorkflowsIdRunAsync(string id, string? operationId = null, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Post, $"/api/v1/automation/workflows/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/run", Query(("operation_id", operationId)), null, cancellationToken);
 
     /// <summary>Schritte atomar mit Versionsprüfung einfügen, ersetzen oder entfernen (<c>PATCH /api/v1/automation/workflows/{id}/steps</c>)</summary>
     public Task<JsonElement> PatchAutomationWorkflowsIdStepsAsync(string id, object body, CancellationToken cancellationToken = default) =>
@@ -726,6 +781,10 @@ namespace TabGecko.Sdk
     /// <summary>Eigenen Entwurf mit Versionsprüfung verwerfen (<c>DELETE /api/v1/editor-drafts/{kind}/{id}</c>)</summary>
     public Task<JsonElement> DeleteEditorDraftsKindIdAsync(string kind, string id, string scope, long revision, CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Delete, $"/api/v1/editor-drafts/{Uri.EscapeDataString(kind.ToString(CultureInfo.InvariantCulture))}/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}", Query(("scope", scope), ("revision", revision)), null, cancellationToken);
+
+    /// <summary>Verpasste Ereignisse der letzten Stunde nachholen (<c>GET /api/v1/events/history</c>)</summary>
+    public Task<JsonElement> GetEventsHistoryAsync(string? after = null, long? limit = null, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Get, $"/api/v1/events/history", Query(("after", after), ("limit", limit)), null, cancellationToken);
 
     /// <summary>Gruppen und Profile für eine Erweiterungszuweisung (<c>GET /api/v1/extension-assignments</c>)</summary>
     public Task<JsonElement> GetExtensionAssignmentsAsync(string engine, CancellationToken cancellationToken = default) =>
@@ -839,6 +898,10 @@ namespace TabGecko.Sdk
     public Task<JsonElement> PostExtensionsIdUpdateAsync(string id, CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Post, $"/api/v1/extensions/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/update", null, null, cancellationToken);
 
+    /// <summary>Erlaubte Fingerprint-Felder und Werte für Kern und Betriebssystem auflisten (<c>GET /api/v1/fingerprint/options</c>)</summary>
+    public Task<JsonElement> GetFingerprintOptionsAsync(string? engine = null, string? os = null, string? engineVersion = null, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Get, $"/api/v1/fingerprint/options", Query(("engine", engine), ("os", os), ("engine_version", engineVersion)), null, cancellationToken);
+
     /// <summary>Fingerprint-Entwurf erzeugen und prüfen, ohne ein Profil zu speichern (<c>POST /api/v1/fingerprint/preview</c>)</summary>
     public Task<JsonElement> PostFingerprintPreviewAsync(object body, CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Post, $"/api/v1/fingerprint/preview", null, body, cancellationToken);
@@ -935,13 +998,21 @@ namespace TabGecko.Sdk
     public Task<JsonElement> PostImportCompetitorJobsJobidCancelAsync(string jobId, CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Post, $"/api/v1/import/competitor/jobs/{Uri.EscapeDataString(jobId.ToString(CultureInfo.InvariantCulture))}/cancel", null, null, cancellationToken);
 
-    /// <summary>1-Klick-Anbieter-Migration prüfen (AdsPower, Dolphin Anty, GoLogin, Octo Browser, Multilogin X) (<c>POST /api/v1/import/competitor/preview</c>)</summary>
+    /// <summary>1-Klick-Anbieter-Migration prüfen (AdsPower, Dolphin Anty, GoLogin, Octo Browser, Multilogin X, MoreLogin, Undetectable, Nstbrowser, Incogniton, ixBrowser) (<c>POST /api/v1/import/competitor/preview</c>)</summary>
     public Task<JsonElement> PostImportCompetitorPreviewAsync(object body, CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Post, $"/api/v1/import/competitor/preview", null, body, cancellationToken);
 
     /// <summary>1-Klick-Anbieter-Migration starten (asynchroner Auftrag mit Fortschritt und Abbruch) (<c>POST /api/v1/import/competitor/run</c>)</summary>
     public Task<JsonElement> PostImportCompetitorRunAsync(object body, CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Post, $"/api/v1/import/competitor/run", null, body, cancellationToken);
+
+    /// <summary>Rückfragen und Bestätigungen von KI-Zugängen auflisten (<c>GET /api/v1/input-requests</c>)</summary>
+    public Task<JsonElement> GetInputRequestsAsync(bool? open = null, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Get, $"/api/v1/input-requests", Query(("open", open)), null, cancellationToken);
+
+    /// <summary>Rückfrage beantworten oder ablehnen (<c>POST /api/v1/input-requests/{id}/answer</c>)</summary>
+    public Task<JsonElement> PostInputRequestsIdAnswerAsync(string id, object body, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Post, $"/api/v1/input-requests/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/answer", null, body, cancellationToken);
 
     /// <summary>Installierte Browserkerne (<c>GET /api/v1/kernels</c>)</summary>
     public Task<JsonElement> GetKernelsAsync(CancellationToken cancellationToken = default) =>
@@ -990,6 +1061,26 @@ namespace TabGecko.Sdk
     /// <summary>Kern entfernen (lokal registrierte Kerne: nur die Registrierung; installierte Kern-Pakete: auch die Dateien) (<c>DELETE /api/v1/kernels/{id}</c>)</summary>
     public Task<JsonElement> DeleteKernelsIdAsync(string id, CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Delete, $"/api/v1/kernels/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}", null, null, cancellationToken);
+
+    /// <summary>Gespeicherte IMAP-Postfächer auflisten, ohne Passwörter (<c>GET /api/v1/mailboxes</c>)</summary>
+    public Task<JsonElement> GetMailboxesAsync(CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Get, $"/api/v1/mailboxes", null, null, cancellationToken);
+
+    /// <summary>IMAP-Postfach speichern (<c>POST /api/v1/mailboxes</c>)</summary>
+    public Task<JsonElement> PostMailboxesAsync(object body, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Post, $"/api/v1/mailboxes", null, body, cancellationToken);
+
+    /// <summary>IMAP-Postfach ändern (<c>PATCH /api/v1/mailboxes/{id}</c>)</summary>
+    public Task<JsonElement> PatchMailboxesIdAsync(string id, object body, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Patch, $"/api/v1/mailboxes/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}", null, body, cancellationToken);
+
+    /// <summary>IMAP-Postfach löschen (<c>DELETE /api/v1/mailboxes/{id}</c>)</summary>
+    public Task<JsonElement> DeleteMailboxesIdAsync(string id, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Delete, $"/api/v1/mailboxes/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}", null, null, cancellationToken);
+
+    /// <summary>E-Mails, Bestätigungscode oder Bestätigungslink aus einem Postfach lesen (<c>POST /api/v1/mailboxes/{id}/messages</c>)</summary>
+    public Task<JsonElement> PostMailboxesIdMessagesAsync(string id, object body, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Post, $"/api/v1/mailboxes/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/messages", null, body, cancellationToken);
 
     /// <summary>Unbekannte Profilordner: Ordner im Profilbereich ohne Datenbankeintrag (z. B. nach Wiederherstellung einer älteren Datenbanksicherung) (<c>GET /api/v1/maintenance/orphans</c>)</summary>
     public Task<JsonElement> GetMaintenanceOrphansAsync(CancellationToken cancellationToken = default) =>
@@ -1135,6 +1226,10 @@ namespace TabGecko.Sdk
     public Task<JsonElement> PostProfilesQuickCreateAsync(object body, CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Post, $"/api/v1/profiles/quick-create", null, body, cancellationToken);
 
+    /// <summary>Proxy-Datenverbrauch je Profil: heute, 7 Tage, 30 Tage (<c>GET /api/v1/profiles/traffic</c>)</summary>
+    public Task<JsonElement> GetProfilesTrafficAsync(string? id = null, long? days = null, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Get, $"/api/v1/profiles/traffic", Query(("id", id), ("days", days)), null, cancellationToken);
+
     /// <summary>Profil mit Konten (Passwörter maskiert) abrufen (<c>GET /api/v1/profiles/{id}</c>)</summary>
     public Task<JsonElement> GetProfilesIdAsync(string id, CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Get, $"/api/v1/profiles/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}", null, null, cancellationToken);
@@ -1235,6 +1330,14 @@ namespace TabGecko.Sdk
     public Task<JsonElement> PostProfilesIdCookiesRemoveAsync(string id, object body, CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Post, $"/api/v1/profiles/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/cookies/remove", null, body, cancellationToken);
 
+    /// <summary>Downloads eines Profils seit dem letzten Programmstart auflisten, neueste zuerst (<c>GET /api/v1/profiles/{id}/downloads</c>)</summary>
+    public Task<JsonElement> GetProfilesIdDownloadsAsync(string id, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Get, $"/api/v1/profiles/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/downloads", null, null, cancellationToken);
+
+    /// <summary>Inhalt eines abgeschlossenen Downloads abrufen (<c>GET /api/v1/profiles/{id}/downloads/{downloadId}/content</c>)</summary>
+    public Task<byte[]> GetProfilesIdDownloadsDownloadidContentAsync(string id, string downloadId, CancellationToken cancellationToken = default) =>
+        SendBinaryAsync(HttpMethod.Get, $"/api/v1/profiles/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/downloads/{Uri.EscapeDataString(downloadId.ToString(CultureInfo.InvariantCulture))}/content", null, null, cancellationToken);
+
     /// <summary>Zustand der Verschlüsselung ruhender Profildaten (<c>GET /api/v1/profiles/{id}/encryption</c>)</summary>
     public Task<JsonElement> GetProfilesIdEncryptionAsync(string id, CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Get, $"/api/v1/profiles/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/encryption", null, null, cancellationToken);
@@ -1283,6 +1386,18 @@ namespace TabGecko.Sdk
     public Task<JsonElement> PostProfilesIdKillAsync(string id, CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Post, $"/api/v1/profiles/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/kill", null, null, cancellationToken);
 
+    /// <summary>Gültige Live-Links eines Profils auflisten (<c>GET /api/v1/profiles/{id}/live-links</c>)</summary>
+    public Task<JsonElement> GetProfilesIdLiveLinksAsync(string id, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Get, $"/api/v1/profiles/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/live-links", null, null, cancellationToken);
+
+    /// <summary>Ablaufenden Link zur Live-Ansicht eines Profils erstellen (<c>POST /api/v1/profiles/{id}/live-links</c>)</summary>
+    public Task<JsonElement> PostProfilesIdLiveLinksAsync(string id, object body, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Post, $"/api/v1/profiles/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/live-links", null, body, cancellationToken);
+
+    /// <summary>Live-Link sofort beenden (<c>DELETE /api/v1/profiles/{id}/live-links/{linkId}</c>)</summary>
+    public Task<JsonElement> DeleteProfilesIdLiveLinksLinkidAsync(string id, string linkId, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Delete, $"/api/v1/profiles/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/live-links/{Uri.EscapeDataString(linkId.ToString(CultureInfo.InvariantCulture))}", null, null, cancellationToken);
+
     /// <summary>Local-Storage-Einträge für eine explizite Origin setzen oder ersetzen (<c>PUT /api/v1/profiles/{id}/local-storage</c>)</summary>
     public Task<JsonElement> PutProfilesIdLocalStorageAsync(string id, object body, CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Put, $"/api/v1/profiles/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/local-storage", null, body, cancellationToken);
@@ -1295,9 +1410,189 @@ namespace TabGecko.Sdk
     public Task<JsonElement> PostProfilesIdLocalStorageExportAsync(string id, object body, CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Post, $"/api/v1/profiles/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/local-storage/export", null, body, cancellationToken);
 
+    /// <summary>Prüfen, ob ein Profil auf einer Webseite noch angemeldet ist (<c>POST /api/v1/profiles/{id}/login-check</c>)</summary>
+    public Task<JsonElement> PostProfilesIdLoginCheckAsync(string id, object body, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Post, $"/api/v1/profiles/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/login-check", null, body, cancellationToken);
+
+    /// <summary>Tab in den Vordergrund holen (<c>POST /api/v1/profiles/{id}/page/activate</c>)</summary>
+    public Task<JsonElement> PostProfilesIdPageActivateAsync(string id, object body, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Post, $"/api/v1/profiles/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/page/activate", null, body, cancellationToken);
+
+    /// <summary>Rückfrage an den Nutzer stellen und auf die Antwort warten (<c>POST /api/v1/profiles/{id}/page/ask-user</c>)</summary>
+    public Task<JsonElement> PostProfilesIdPageAskUserAsync(string id, object body, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Post, $"/api/v1/profiles/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/page/ask-user", null, body, cancellationToken);
+
+    /// <summary>Mehrere Seitenaktionen nacheinander ausführen (<c>POST /api/v1/profiles/{id}/page/batch</c>)</summary>
+    public Task<JsonElement> PostProfilesIdPageBatchAsync(string id, object body, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Post, $"/api/v1/profiles/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/page/batch", null, body, cancellationToken);
+
+    /// <summary>Element im Tab anklicken (<c>POST /api/v1/profiles/{id}/page/click</c>)</summary>
+    public Task<JsonElement> PostProfilesIdPageClickAsync(string id, object body, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Post, $"/api/v1/profiles/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/page/click", null, body, cancellationToken);
+
+    /// <summary>Koordinaten im Tab anklicken (<c>POST /api/v1/profiles/{id}/page/click-at</c>)</summary>
+    public Task<JsonElement> PostProfilesIdPageClickAtAsync(string id, object body, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Post, $"/api/v1/profiles/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/page/click-at", null, body, cancellationToken);
+
+    /// <summary>Tab schließen (<c>POST /api/v1/profiles/{id}/page/close</c>)</summary>
+    public Task<JsonElement> PostProfilesIdPageCloseAsync(string id, object body, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Post, $"/api/v1/profiles/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/page/close", null, body, cancellationToken);
+
+    /// <summary>Konsolenmeldungen des Tabs lesen (<c>POST /api/v1/profiles/{id}/page/console-messages</c>)</summary>
+    public Task<JsonElement> PostProfilesIdPageConsoleMessagesAsync(string id, object body, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Post, $"/api/v1/profiles/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/page/console-messages", null, body, cancellationToken);
+
+    /// <summary>Element im Tab doppelt anklicken (<c>POST /api/v1/profiles/{id}/page/double-click</c>)</summary>
+    public Task<JsonElement> PostProfilesIdPageDoubleClickAsync(string id, object body, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Post, $"/api/v1/profiles/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/page/double-click", null, body, cancellationToken);
+
+    /// <summary>Element auf ein anderes Element ziehen (<c>POST /api/v1/profiles/{id}/page/drag</c>)</summary>
+    public Task<JsonElement> PostProfilesIdPageDragAsync(string id, object body, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Post, $"/api/v1/profiles/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/page/drag", null, body, cancellationToken);
+
+    /// <summary>JavaScript-Ausdruck im Tab auswerten (<c>POST /api/v1/profiles/{id}/page/evaluate</c>)</summary>
+    public Task<JsonElement> PostProfilesIdPageEvaluateAsync(string id, object body, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Post, $"/api/v1/profiles/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/page/evaluate", null, body, cancellationToken);
+
+    /// <summary>Daten eines Tabs nach Feldern und CSS-Selektoren auslesen (<c>POST /api/v1/profiles/{id}/page/extract</c>)</summary>
+    public Task<JsonElement> PostProfilesIdPageExtractAsync(string id, object body, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Post, $"/api/v1/profiles/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/page/extract", null, body, cancellationToken);
+
+    /// <summary>Mehrere Formularfelder ausfüllen (<c>POST /api/v1/profiles/{id}/page/fill-form</c>)</summary>
+    public Task<JsonElement> PostProfilesIdPageFillFormAsync(string id, object body, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Post, $"/api/v1/profiles/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/page/fill-form", null, body, cancellationToken);
+
+    /// <summary>Text oder Elemente im Tab finden (<c>POST /api/v1/profiles/{id}/page/find</c>)</summary>
+    public Task<JsonElement> PostProfilesIdPageFindAsync(string id, object body, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Post, $"/api/v1/profiles/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/page/find", null, body, cancellationToken);
+
+    /// <summary>JavaScript-Dialog annehmen oder abbrechen (<c>POST /api/v1/profiles/{id}/page/handle-dialog</c>)</summary>
+    public Task<JsonElement> PostProfilesIdPageHandleDialogAsync(string id, object body, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Post, $"/api/v1/profiles/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/page/handle-dialog", null, body, cancellationToken);
+
+    /// <summary>Im Tab vor, zurück oder neu laden (<c>POST /api/v1/profiles/{id}/page/history</c>)</summary>
+    public Task<JsonElement> PostProfilesIdPageHistoryAsync(string id, object body, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Post, $"/api/v1/profiles/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/page/history", null, body, cancellationToken);
+
+    /// <summary>Maus über ein Element bewegen (<c>POST /api/v1/profiles/{id}/page/hover</c>)</summary>
+    public Task<JsonElement> PostProfilesIdPageHoverAsync(string id, object body, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Post, $"/api/v1/profiles/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/page/hover", null, body, cancellationToken);
+
+    /// <summary>HTML des Tabs oder eines Elements lesen (<c>POST /api/v1/profiles/{id}/page/html</c>)</summary>
+    public Task<JsonElement> PostProfilesIdPageHtmlAsync(string id, object body, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Post, $"/api/v1/profiles/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/page/html", null, body, cancellationToken);
+
+    /// <summary>Element in einem Frame anklicken (<c>POST /api/v1/profiles/{id}/page/iframe-click</c>)</summary>
+    public Task<JsonElement> PostProfilesIdPageIframeClickAsync(string id, object body, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Post, $"/api/v1/profiles/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/page/iframe-click", null, body, cancellationToken);
+
+    /// <summary>Offene Tabs auflisten (<c>POST /api/v1/profiles/{id}/page/list</c>)</summary>
+    public Task<JsonElement> PostProfilesIdPageListAsync(string id, object body, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Post, $"/api/v1/profiles/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/page/list", null, body, cancellationToken);
+
+    /// <summary>Gespeicherten Login im Tab ausfüllen und absenden (<c>POST /api/v1/profiles/{id}/page/login</c>)</summary>
+    public Task<JsonElement> PostProfilesIdPageLoginAsync(string id, object body, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Post, $"/api/v1/profiles/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/page/login", null, body, cancellationToken);
+
+    /// <summary>Passende gespeicherte Logins für den Tab auflisten (<c>POST /api/v1/profiles/{id}/page/login-accounts</c>)</summary>
+    public Task<JsonElement> PostProfilesIdPageLoginAccountsAsync(string id, object body, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Post, $"/api/v1/profiles/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/page/login-accounts", null, body, cancellationToken);
+
+    /// <summary>Profil sichtbar zur manuellen Prüfung öffnen (<c>POST /api/v1/profiles/{id}/page/manual-review</c>)</summary>
+    public Task<JsonElement> PostProfilesIdPageManualReviewAsync(string id, object body, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Post, $"/api/v1/profiles/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/page/manual-review", null, body, cancellationToken);
+
+    /// <summary>Tab-Inhalt als Markdown lesen (<c>POST /api/v1/profiles/{id}/page/markdown</c>)</summary>
+    public Task<JsonElement> PostProfilesIdPageMarkdownAsync(string id, object body, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Post, $"/api/v1/profiles/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/page/markdown", null, body, cancellationToken);
+
+    /// <summary>Tab zu einer Adresse navigieren und auf das Laden warten (<c>POST /api/v1/profiles/{id}/page/navigate</c>)</summary>
+    public Task<JsonElement> PostProfilesIdPageNavigateAsync(string id, object body, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Post, $"/api/v1/profiles/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/page/navigate", null, body, cancellationToken);
+
+    /// <summary>Netzwerkverkehr des Tabs als HAR-Datei aufzeichnen (<c>POST /api/v1/profiles/{id}/page/network-record</c>)</summary>
+    public Task<JsonElement> PostProfilesIdPageNetworkRecordAsync(string id, object body, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Post, $"/api/v1/profiles/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/page/network-record", null, body, cancellationToken);
+
+    /// <summary>Netzwerkanfragen des Tabs auflisten (<c>POST /api/v1/profiles/{id}/page/network-requests</c>)</summary>
+    public Task<JsonElement> PostProfilesIdPageNetworkRequestsAsync(string id, object body, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Post, $"/api/v1/profiles/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/page/network-requests", null, body, cancellationToken);
+
+    /// <summary>Neuen Tab mit einer Adresse öffnen (<c>POST /api/v1/profiles/{id}/page/open</c>)</summary>
+    public Task<JsonElement> PostProfilesIdPageOpenAsync(string id, object body, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Post, $"/api/v1/profiles/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/page/open", null, body, cancellationToken);
+
+    /// <summary>Tab als PDF ausgeben (<c>POST /api/v1/profiles/{id}/page/pdf</c>)</summary>
+    public Task<JsonElement> PostProfilesIdPagePdfAsync(string id, object body, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Post, $"/api/v1/profiles/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/page/pdf", null, body, cancellationToken);
+
+    /// <summary>Element im sichtbaren Browser vom Nutzer anklicken lassen (<c>POST /api/v1/profiles/{id}/page/pick-element</c>)</summary>
+    public Task<JsonElement> PostProfilesIdPagePickElementAsync(string id, object body, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Post, $"/api/v1/profiles/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/page/pick-element", null, body, cancellationToken);
+
+    /// <summary>Taste oder Tastenkombination drücken (<c>POST /api/v1/profiles/{id}/page/press-key</c>)</summary>
+    public Task<JsonElement> PostProfilesIdPagePressKeyAsync(string id, object body, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Post, $"/api/v1/profiles/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/page/press-key", null, body, cancellationToken);
+
+    /// <summary>Fenstergröße des Tabs ändern (<c>POST /api/v1/profiles/{id}/page/resize</c>)</summary>
+    public Task<JsonElement> PostProfilesIdPageResizeAsync(string id, object body, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Post, $"/api/v1/profiles/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/page/resize", null, body, cancellationToken);
+
+    /// <summary>Seitenaktionen nach der manuellen Prüfung fortsetzen (<c>POST /api/v1/profiles/{id}/page/resume</c>)</summary>
+    public Task<JsonElement> PostProfilesIdPageResumeAsync(string id, object body, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Post, $"/api/v1/profiles/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/page/resume", null, body, cancellationToken);
+
+    /// <summary>Status der manuellen Prüfung abfragen (<c>POST /api/v1/profiles/{id}/page/review-status</c>)</summary>
+    public Task<JsonElement> PostProfilesIdPageReviewStatusAsync(string id, object body, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Post, $"/api/v1/profiles/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/page/review-status", null, body, cancellationToken);
+
+    /// <summary>Bildschirmfoto von Tab, ganzer Seite oder Element aufnehmen (<c>POST /api/v1/profiles/{id}/page/screenshot</c>)</summary>
+    public Task<JsonElement> PostProfilesIdPageScreenshotAsync(string id, object body, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Post, $"/api/v1/profiles/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/page/screenshot", null, body, cancellationToken);
+
+    /// <summary>Tab oder Element scrollen (<c>POST /api/v1/profiles/{id}/page/scroll</c>)</summary>
+    public Task<JsonElement> PostProfilesIdPageScrollAsync(string id, object body, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Post, $"/api/v1/profiles/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/page/scroll", null, body, cancellationToken);
+
+    /// <summary>Wert in einer Auswahlliste setzen (<c>POST /api/v1/profiles/{id}/page/select</c>)</summary>
+    public Task<JsonElement> PostProfilesIdPageSelectAsync(string id, object body, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Post, $"/api/v1/profiles/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/page/select", null, body, cancellationToken);
+
+    /// <summary>Kompakten Seitenaufbau mit Elementkennungen lesen (<c>POST /api/v1/profiles/{id}/page/snapshot</c>)</summary>
+    public Task<JsonElement> PostProfilesIdPageSnapshotAsync(string id, object body, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Post, $"/api/v1/profiles/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/page/snapshot", null, body, cancellationToken);
+
+    /// <summary>Sichtbaren Text eines Tabs lesen (<c>POST /api/v1/profiles/{id}/page/text</c>)</summary>
+    public Task<JsonElement> PostProfilesIdPageTextAsync(string id, object body, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Post, $"/api/v1/profiles/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/page/text", null, body, cancellationToken);
+
+    /// <summary>Text in ein Feld tippen (<c>POST /api/v1/profiles/{id}/page/type</c>)</summary>
+    public Task<JsonElement> PostProfilesIdPageTypeAsync(string id, object body, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Post, $"/api/v1/profiles/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/page/type", null, body, cancellationToken);
+
+    /// <summary>Hinterlegte Dateien in ein Dateifeld einsetzen (<c>POST /api/v1/profiles/{id}/page/upload</c>)</summary>
+    public Task<JsonElement> PostProfilesIdPageUploadAsync(string id, object body, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Post, $"/api/v1/profiles/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/page/upload", null, body, cancellationToken);
+
+    /// <summary>Auf Element oder Text warten (<c>POST /api/v1/profiles/{id}/page/wait-for</c>)</summary>
+    public Task<JsonElement> PostProfilesIdPageWaitForAsync(string id, object body, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Post, $"/api/v1/profiles/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/page/wait-for", null, body, cancellationToken);
+
+    /// <summary>Auf das Ende eines Downloads warten (<c>POST /api/v1/profiles/{id}/page/wait-for-download</c>)</summary>
+    public Task<JsonElement> PostProfilesIdPageWaitForDownloadAsync(string id, object body, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Post, $"/api/v1/profiles/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/page/wait-for-download", null, body, cancellationToken);
+
     /// <summary>Offene Tabs (target_id, type, title, url) eines laufenden Profils abrufen (<c>GET /api/v1/profiles/{id}/pages</c>)</summary>
     public Task<JsonElement> GetProfilesIdPagesAsync(string id, CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Get, $"/api/v1/profiles/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/pages", null, null, cancellationToken);
+
+    /// <summary>Im Profil gespeicherte Passkeys ohne privaten Schlüssel (<c>GET /api/v1/profiles/{id}/passkeys</c>)</summary>
+    public Task<JsonElement> GetProfilesIdPasskeysAsync(string id, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Get, $"/api/v1/profiles/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/passkeys", null, null, cancellationToken);
+
+    /// <summary>Gespeicherten Passkey aus dem Profil löschen (<c>DELETE /api/v1/profiles/{id}/passkeys/{passkeyId}</c>)</summary>
+    public Task<JsonElement> DeleteProfilesIdPasskeysPasskeyidAsync(string id, string passkeyId, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Delete, $"/api/v1/profiles/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/passkeys/{Uri.EscapeDataString(passkeyId.ToString(CultureInfo.InvariantCulture))}", null, null, cancellationToken);
 
     /// <summary>Gespeicherte Profilverbindung ohne Browserstart prüfen; Ausgangs-IP und Land bei unveränderter Konfiguration speichern (<c>POST /api/v1/profiles/{id}/proxy/test</c>)</summary>
     public Task<JsonElement> PostProfilesIdProxyTestAsync(string id, object body, string? ipChecker = null, bool? detectProtocol = null, CancellationToken cancellationToken = default) =>
@@ -1314,6 +1609,22 @@ namespace TabGecko.Sdk
     /// <summary>Upstream-Proxy eines laufenden Profils ohne Browser-Neustart im RAM umschalten (<c>POST /api/v1/profiles/{id}/runtime/proxy</c>)</summary>
     public Task<JsonElement> PostProfilesIdRuntimeProxyAsync(string id, object body, CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Post, $"/api/v1/profiles/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/runtime/proxy", null, body, cancellationToken);
+
+    /// <summary>Gespeicherten Proxy des Profils prüfen und ohne Browser-Neustart in der laufenden Sitzung übernehmen; bei Proxygruppen einen anderen Proxy der Gruppe (<c>POST /api/v1/profiles/{id}/runtime/proxy/apply</c>)</summary>
+    public Task<JsonElement> PostProfilesIdRuntimeProxyApplyAsync(string id, object body, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Post, $"/api/v1/profiles/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/runtime/proxy/apply", null, body, cancellationToken);
+
+    /// <summary>Text mit einzelnen Tastendrücken in das aktive Feld des geöffneten Profils eintippen (<c>POST /api/v1/profiles/{id}/runtime/type</c>)</summary>
+    public Task<JsonElement> PostProfilesIdRuntimeTypeAsync(string id, object body, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Post, $"/api/v1/profiles/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/runtime/type", null, body, cancellationToken);
+
+    /// <summary>Laufendes Eintippen im geöffneten Profil abbrechen (<c>DELETE /api/v1/profiles/{id}/runtime/type</c>)</summary>
+    public Task<JsonElement> DeleteProfilesIdRuntimeTypeAsync(string id, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Delete, $"/api/v1/profiles/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/runtime/type", null, null, cancellationToken);
+
+    /// <summary>Aktuellen 2FA-Code des zur Seite passenden Kontos in das Codefeld des geöffneten Profils eintippen (<c>POST /api/v1/profiles/{id}/runtime/type-code</c>)</summary>
+    public Task<JsonElement> PostProfilesIdRuntimeTypeCodeAsync(string id, object body, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Post, $"/api/v1/profiles/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/runtime/type-code", null, body, cancellationToken);
 
     /// <summary>Session Storage geöffneter Tabs für explizite Origins exportieren (<c>POST /api/v1/profiles/{id}/session-storage/export</c>)</summary>
     public Task<JsonElement> PostProfilesIdSessionStorageExportAsync(string id, object body, CancellationToken cancellationToken = default) =>
@@ -1350,6 +1661,10 @@ namespace TabGecko.Sdk
     /// <summary>Playwright-kompatibles storageState (Cookies und Local Storage) importieren (<c>PUT /api/v1/profiles/{id}/storage-state</c>)</summary>
     public Task<JsonElement> PutProfilesIdStorageStateAsync(string id, object body, string? mode = null, bool? skipExpired = null, CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Put, $"/api/v1/profiles/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/storage-state", Query(("mode", mode), ("skip_expired", skipExpired)), body, cancellationToken);
+
+    /// <summary>Webadresse mit Browser, Proxy und Cookies des Profils abrufen, ohne sichtbaren Tab (<c>POST /api/v1/profiles/{id}/web-request</c>)</summary>
+    public Task<JsonElement> PostProfilesIdWebRequestAsync(string id, object body, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Post, $"/api/v1/profiles/{Uri.EscapeDataString(id.ToString(CultureInfo.InvariantCulture))}/web-request", null, body, cancellationToken);
 
     /// <summary>Website-Speicher geöffneter Tabs und Frames mit Partitionenzuordnung exportieren (<c>POST /api/v1/profiles/{id}/website-storage/export</c>)</summary>
     public Task<JsonElement> PostProfilesIdWebsiteStorageExportAsync(string id, object body, CancellationToken cancellationToken = default) =>
@@ -1406,6 +1721,10 @@ namespace TabGecko.Sdk
     /// <summary>Proxy-Angaben oder direkte Verbindung (mode=none) prüfen, ohne zu speichern; Protokoll optional automatisch erkennen (<c>POST /api/v1/proxies/test</c>)</summary>
     public Task<JsonElement> PostProxiesTestAsync(object body, CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Post, $"/api/v1/proxies/test", null, body, cancellationToken);
+
+    /// <summary>Datenverbrauch je gespeichertem Proxy: heute, 7 Tage, 30 Tage (<c>GET /api/v1/proxies/traffic</c>)</summary>
+    public Task<JsonElement> GetProxiesTrafficAsync(string? id = null, long? days = null, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Get, $"/api/v1/proxies/traffic", Query(("id", id), ("days", days)), null, cancellationToken);
 
     /// <summary>Proxy abrufen (<c>GET /api/v1/proxies/{id}</c>)</summary>
     public Task<JsonElement> GetProxiesIdAsync(string id, CancellationToken cancellationToken = default) =>
@@ -1983,7 +2302,7 @@ namespace TabGecko.Sdk
     public Task<JsonElement> PostVaultLockAsync(CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Post, $"/api/v1/vault/lock", null, null, cancellationToken);
 
-    /// <summary>Nach dem Zurücksetzen des Tresors noch fehlende Geheimnisse (Proxys, Konten, eigene Proxys) (<c>GET /api/v1/vault/missing</c>)</summary>
+    /// <summary>Nach dem Zurücksetzen des Tresors noch fehlende Geheimnisse (Proxys, Konten, eigene Proxys, Passkeys) (<c>GET /api/v1/vault/missing</c>)</summary>
     public Task<JsonElement> GetVaultMissingAsync(CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Get, $"/api/v1/vault/missing", null, null, cancellationToken);
 

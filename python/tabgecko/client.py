@@ -473,7 +473,7 @@ class TabGeckoClient:
             raise
         return AsyncPlaywrightConnection(browser, ws_url, manager=manager)
 
-    def _request(self, method, path, query=None, body=None):
+    def _request(self, method, path, query=None, body=None, binary=False):
         pairs = []
         for key, value in (query or {}).items():
             if value is None:
@@ -492,7 +492,10 @@ class TabGeckoClient:
             request = urllib.request.Request(url, data=data, method=method, headers=headers)
             try:
                 with self._opener.open(request, timeout=self.timeout) as response:
-                    text = response.read().decode("utf-8")
+                    content = response.read()
+                    if binary:
+                        return content
+                    text = content.decode("utf-8")
                     return json.loads(text) if text else None
             except urllib.error.HTTPError as error:
                 try:
@@ -538,6 +541,24 @@ class TabGeckoClient:
         GET /api/v1/account/status"""
         return self._request("GET", "/api/v1/account/status", None, None)
 
+    def get_agent_policies(self):
+        """Zugriffsregeln für MCP-Zugänge lesen
+
+        GET /api/v1/agent-policies"""
+        return self._request("GET", "/api/v1/agent-policies", None, None)
+
+    def put_agent_policies_id(self, id, body):
+        """Zugriffsregeln für einen MCP-Zugang oder als Standard festlegen
+
+        PUT /api/v1/agent-policies/{id}"""
+        return self._request("PUT", "/api/v1/agent-policies/" + _q(id), None, body)
+
+    def delete_agent_policies_id(self, id):
+        """Zugriffsregeln eines MCP-Zugangs entfernen
+
+        DELETE /api/v1/agent-policies/{id}"""
+        return self._request("DELETE", "/api/v1/agent-policies/" + _q(id), None, None)
+
     def get_audit(self, *, category=None, from_=None, to=None, action=None, source=None, actor_type=None, entity_id=None, entity_no=None, result=None, search=None, request_id=None, before_seq=None, limit=None):
         """Audit-Log mit Filtern, neueste zuerst; Weiterblättern über before_seq
 
@@ -573,6 +594,30 @@ class TabGeckoClient:
 
         POST /api/v1/automation/cookie-robot/run"""
         return self._request("POST", "/api/v1/automation/cookie-robot/run", None, body)
+
+    def get_automation_cookie_robot_schedules(self):
+        """Zeitpläne des Cookie-Roboters auflisten
+
+        GET /api/v1/automation/cookie-robot/schedules"""
+        return self._request("GET", "/api/v1/automation/cookie-robot/schedules", None, None)
+
+    def post_automation_cookie_robot_schedules(self, body):
+        """Zeitplan für den Cookie-Roboter anlegen
+
+        POST /api/v1/automation/cookie-robot/schedules"""
+        return self._request("POST", "/api/v1/automation/cookie-robot/schedules", None, body)
+
+    def patch_automation_cookie_robot_schedules_id(self, id, body):
+        """Zeitplan des Cookie-Roboters ändern, pausieren oder fortsetzen
+
+        PATCH /api/v1/automation/cookie-robot/schedules/{id}"""
+        return self._request("PATCH", "/api/v1/automation/cookie-robot/schedules/" + _q(id), None, body)
+
+    def delete_automation_cookie_robot_schedules_id(self, id):
+        """Zeitplan des Cookie-Roboters löschen
+
+        DELETE /api/v1/automation/cookie-robot/schedules/{id}"""
+        return self._request("DELETE", "/api/v1/automation/cookie-robot/schedules/" + _q(id), None, None)
 
     def get_automation_files(self):
         """RPA-Dateien auflisten
@@ -627,6 +672,12 @@ class TabGeckoClient:
 
         PUT /api/v1/automation/groups"""
         return self._request("PUT", "/api/v1/automation/groups", None, body)
+
+    def get_automation_node_types(self):
+        """Alle RPA-Schritte mit Pflichtfeldern, Feldschemas und Beispiel auflisten
+
+        GET /api/v1/automation/node-types"""
+        return self._request("GET", "/api/v1/automation/node-types", None, None)
 
     def post_automation_package_export(self, body):
         """Ausgewählte Abläufe und Vorlagen als verschlüsseltes Paket exportieren
@@ -886,29 +937,35 @@ class TabGeckoClient:
         DELETE /api/v1/automation/workflows/{id}"""
         return self._request("DELETE", "/api/v1/automation/workflows/" + _q(id), None, None)
 
+    def get_automation_workflows_id_code(self, id, *, language=None):
+        """Ablauf als Playwright-Code ausgeben
+
+        GET /api/v1/automation/workflows/{id}/code"""
+        return self._request("GET", "/api/v1/automation/workflows/" + _q(id) + "/code", {"language": language}, None)
+
     def post_automation_workflows_id_copy(self, id, body):
         """Ablauf oder eigene Vorlage kopieren
 
         POST /api/v1/automation/workflows/{id}/copy"""
         return self._request("POST", "/api/v1/automation/workflows/" + _q(id) + "/copy", None, body)
 
-    def post_automation_workflows_id_profiles_run(self, id, body):
+    def post_automation_workflows_id_profiles_run(self, id, body, *, operation_id=None):
         """RPA-Aufgabe einmalig auf mehreren Profilen starten; gespeicherte Zuordnung bleibt erhalten
 
         POST /api/v1/automation/workflows/{id}/profiles/run"""
-        return self._request("POST", "/api/v1/automation/workflows/" + _q(id) + "/profiles/run", None, body)
+        return self._request("POST", "/api/v1/automation/workflows/" + _q(id) + "/profiles/run", {"operation_id": operation_id}, body)
 
-    def post_automation_workflows_id_profiles_profileid_run(self, id, profile_id):
+    def post_automation_workflows_id_profiles_profileid_run(self, id, profile_id, *, operation_id=None):
         """RPA-Aufgabe einmalig auf einem Profil starten; gespeicherte Zuordnung bleibt erhalten
 
         POST /api/v1/automation/workflows/{id}/profiles/{profileId}/run"""
-        return self._request("POST", "/api/v1/automation/workflows/" + _q(id) + "/profiles/" + _q(profile_id) + "/run", None, None)
+        return self._request("POST", "/api/v1/automation/workflows/" + _q(id) + "/profiles/" + _q(profile_id) + "/run", {"operation_id": operation_id}, None)
 
-    def post_automation_workflows_id_run(self, id):
-        """RPA-Aufgabe starten
+    def post_automation_workflows_id_run(self, id, *, operation_id=None):
+        """RPA-Aufgabe starten; dieselbe operation_id startet nur einmal
 
         POST /api/v1/automation/workflows/{id}/run"""
-        return self._request("POST", "/api/v1/automation/workflows/" + _q(id) + "/run", None, None)
+        return self._request("POST", "/api/v1/automation/workflows/" + _q(id) + "/run", {"operation_id": operation_id}, None)
 
     def patch_automation_workflows_id_steps(self, id, body):
         """Schritte atomar mit Versionsprüfung einfügen, ersetzen oder entfernen
@@ -1047,6 +1104,12 @@ class TabGeckoClient:
 
         DELETE /api/v1/editor-drafts/{kind}/{id}"""
         return self._request("DELETE", "/api/v1/editor-drafts/" + _q(kind) + "/" + _q(id), {"scope": scope, "revision": revision}, None)
+
+    def get_events_history(self, *, after=None, limit=None):
+        """Verpasste Ereignisse der letzten Stunde nachholen
+
+        GET /api/v1/events/history"""
+        return self._request("GET", "/api/v1/events/history", {"after": after, "limit": limit}, None)
 
     def get_extension_assignments(self, *, engine):
         """Gruppen und Profile für eine Erweiterungszuweisung
@@ -1216,6 +1279,12 @@ class TabGeckoClient:
         POST /api/v1/extensions/{id}/update"""
         return self._request("POST", "/api/v1/extensions/" + _q(id) + "/update", None, None)
 
+    def get_fingerprint_options(self, *, engine=None, os=None, engine_version=None):
+        """Erlaubte Fingerprint-Felder und Werte für Kern und Betriebssystem auflisten
+
+        GET /api/v1/fingerprint/options"""
+        return self._request("GET", "/api/v1/fingerprint/options", {"engine": engine, "os": os, "engine_version": engine_version}, None)
+
     def post_fingerprint_preview(self, body):
         """Fingerprint-Entwurf erzeugen und prüfen, ohne ein Profil zu speichern
 
@@ -1361,7 +1430,7 @@ class TabGeckoClient:
         return self._request("POST", "/api/v1/import/competitor/jobs/" + _q(job_id) + "/cancel", None, None)
 
     def post_import_competitor_preview(self, body):
-        """1-Klick-Anbieter-Migration prüfen (AdsPower, Dolphin Anty, GoLogin, Octo Browser, Multilogin X)
+        """1-Klick-Anbieter-Migration prüfen (AdsPower, Dolphin Anty, GoLogin, Octo Browser, Multilogin X, MoreLogin, Undetectable, Nstbrowser, Incogniton, ixBrowser)
 
         POST /api/v1/import/competitor/preview"""
         return self._request("POST", "/api/v1/import/competitor/preview", None, body)
@@ -1371,6 +1440,18 @@ class TabGeckoClient:
 
         POST /api/v1/import/competitor/run"""
         return self._request("POST", "/api/v1/import/competitor/run", None, body)
+
+    def get_input_requests(self, *, open=None):
+        """Rückfragen und Bestätigungen von KI-Zugängen auflisten
+
+        GET /api/v1/input-requests"""
+        return self._request("GET", "/api/v1/input-requests", {"open": open}, None)
+
+    def post_input_requests_id_answer(self, id, body):
+        """Rückfrage beantworten oder ablehnen
+
+        POST /api/v1/input-requests/{id}/answer"""
+        return self._request("POST", "/api/v1/input-requests/" + _q(id) + "/answer", None, body)
 
     def get_kernels(self):
         """Installierte Browserkerne
@@ -1443,6 +1524,36 @@ class TabGeckoClient:
 
         DELETE /api/v1/kernels/{id}"""
         return self._request("DELETE", "/api/v1/kernels/" + _q(id), None, None)
+
+    def get_mailboxes(self):
+        """Gespeicherte IMAP-Postfächer auflisten, ohne Passwörter
+
+        GET /api/v1/mailboxes"""
+        return self._request("GET", "/api/v1/mailboxes", None, None)
+
+    def post_mailboxes(self, body):
+        """IMAP-Postfach speichern
+
+        POST /api/v1/mailboxes"""
+        return self._request("POST", "/api/v1/mailboxes", None, body)
+
+    def patch_mailboxes_id(self, id, body):
+        """IMAP-Postfach ändern
+
+        PATCH /api/v1/mailboxes/{id}"""
+        return self._request("PATCH", "/api/v1/mailboxes/" + _q(id), None, body)
+
+    def delete_mailboxes_id(self, id):
+        """IMAP-Postfach löschen
+
+        DELETE /api/v1/mailboxes/{id}"""
+        return self._request("DELETE", "/api/v1/mailboxes/" + _q(id), None, None)
+
+    def post_mailboxes_id_messages(self, id, body):
+        """E-Mails, Bestätigungscode oder Bestätigungslink aus einem Postfach lesen
+
+        POST /api/v1/mailboxes/{id}/messages"""
+        return self._request("POST", "/api/v1/mailboxes/" + _q(id) + "/messages", None, body)
 
     def get_maintenance_orphans(self):
         """Unbekannte Profilordner: Ordner im Profilbereich ohne Datenbankeintrag (z. B. nach Wiederherstellung einer älteren Datenbanksicherung)
@@ -1660,6 +1771,12 @@ class TabGeckoClient:
         POST /api/v1/profiles/quick-create"""
         return self._request("POST", "/api/v1/profiles/quick-create", None, body)
 
+    def get_profiles_traffic(self, *, id=None, days=None):
+        """Proxy-Datenverbrauch je Profil: heute, 7 Tage, 30 Tage
+
+        GET /api/v1/profiles/traffic"""
+        return self._request("GET", "/api/v1/profiles/traffic", {"id": id, "days": days}, None)
+
     def get_profiles_id(self, id):
         """Profil mit Konten (Passwörter maskiert) abrufen
 
@@ -1810,6 +1927,18 @@ class TabGeckoClient:
         POST /api/v1/profiles/{id}/cookies/remove"""
         return self._request("POST", "/api/v1/profiles/" + _q(id) + "/cookies/remove", None, body)
 
+    def get_profiles_id_downloads(self, id):
+        """Downloads eines Profils seit dem letzten Programmstart auflisten, neueste zuerst
+
+        GET /api/v1/profiles/{id}/downloads"""
+        return self._request("GET", "/api/v1/profiles/" + _q(id) + "/downloads", None, None)
+
+    def get_profiles_id_downloads_downloadid_content(self, id, download_id):
+        """Inhalt eines abgeschlossenen Downloads abrufen
+
+        GET /api/v1/profiles/{id}/downloads/{downloadId}/content"""
+        return self._request("GET", "/api/v1/profiles/" + _q(id) + "/downloads/" + _q(download_id) + "/content", None, None, binary=True)
+
     def get_profiles_id_encryption(self, id):
         """Zustand der Verschlüsselung ruhender Profildaten
 
@@ -1882,6 +2011,24 @@ class TabGeckoClient:
         POST /api/v1/profiles/{id}/kill"""
         return self._request("POST", "/api/v1/profiles/" + _q(id) + "/kill", None, None)
 
+    def get_profiles_id_live_links(self, id):
+        """Gültige Live-Links eines Profils auflisten
+
+        GET /api/v1/profiles/{id}/live-links"""
+        return self._request("GET", "/api/v1/profiles/" + _q(id) + "/live-links", None, None)
+
+    def post_profiles_id_live_links(self, id, body):
+        """Ablaufenden Link zur Live-Ansicht eines Profils erstellen
+
+        POST /api/v1/profiles/{id}/live-links"""
+        return self._request("POST", "/api/v1/profiles/" + _q(id) + "/live-links", None, body)
+
+    def delete_profiles_id_live_links_linkid(self, id, link_id):
+        """Live-Link sofort beenden
+
+        DELETE /api/v1/profiles/{id}/live-links/{linkId}"""
+        return self._request("DELETE", "/api/v1/profiles/" + _q(id) + "/live-links/" + _q(link_id), None, None)
+
     def put_profiles_id_local_storage(self, id, body):
         """Local-Storage-Einträge für eine explizite Origin setzen oder ersetzen
 
@@ -1900,11 +2047,281 @@ class TabGeckoClient:
         POST /api/v1/profiles/{id}/local-storage/export"""
         return self._request("POST", "/api/v1/profiles/" + _q(id) + "/local-storage/export", None, body)
 
+    def post_profiles_id_login_check(self, id, body):
+        """Prüfen, ob ein Profil auf einer Webseite noch angemeldet ist
+
+        POST /api/v1/profiles/{id}/login-check"""
+        return self._request("POST", "/api/v1/profiles/" + _q(id) + "/login-check", None, body)
+
+    def post_profiles_id_page_activate(self, id, body):
+        """Tab in den Vordergrund holen
+
+        POST /api/v1/profiles/{id}/page/activate"""
+        return self._request("POST", "/api/v1/profiles/" + _q(id) + "/page/activate", None, body)
+
+    def post_profiles_id_page_ask_user(self, id, body):
+        """Rückfrage an den Nutzer stellen und auf die Antwort warten
+
+        POST /api/v1/profiles/{id}/page/ask-user"""
+        return self._request("POST", "/api/v1/profiles/" + _q(id) + "/page/ask-user", None, body)
+
+    def post_profiles_id_page_batch(self, id, body):
+        """Mehrere Seitenaktionen nacheinander ausführen
+
+        POST /api/v1/profiles/{id}/page/batch"""
+        return self._request("POST", "/api/v1/profiles/" + _q(id) + "/page/batch", None, body)
+
+    def post_profiles_id_page_click(self, id, body):
+        """Element im Tab anklicken
+
+        POST /api/v1/profiles/{id}/page/click"""
+        return self._request("POST", "/api/v1/profiles/" + _q(id) + "/page/click", None, body)
+
+    def post_profiles_id_page_click_at(self, id, body):
+        """Koordinaten im Tab anklicken
+
+        POST /api/v1/profiles/{id}/page/click-at"""
+        return self._request("POST", "/api/v1/profiles/" + _q(id) + "/page/click-at", None, body)
+
+    def post_profiles_id_page_close(self, id, body):
+        """Tab schließen
+
+        POST /api/v1/profiles/{id}/page/close"""
+        return self._request("POST", "/api/v1/profiles/" + _q(id) + "/page/close", None, body)
+
+    def post_profiles_id_page_console_messages(self, id, body):
+        """Konsolenmeldungen des Tabs lesen
+
+        POST /api/v1/profiles/{id}/page/console-messages"""
+        return self._request("POST", "/api/v1/profiles/" + _q(id) + "/page/console-messages", None, body)
+
+    def post_profiles_id_page_double_click(self, id, body):
+        """Element im Tab doppelt anklicken
+
+        POST /api/v1/profiles/{id}/page/double-click"""
+        return self._request("POST", "/api/v1/profiles/" + _q(id) + "/page/double-click", None, body)
+
+    def post_profiles_id_page_drag(self, id, body):
+        """Element auf ein anderes Element ziehen
+
+        POST /api/v1/profiles/{id}/page/drag"""
+        return self._request("POST", "/api/v1/profiles/" + _q(id) + "/page/drag", None, body)
+
+    def post_profiles_id_page_evaluate(self, id, body):
+        """JavaScript-Ausdruck im Tab auswerten
+
+        POST /api/v1/profiles/{id}/page/evaluate"""
+        return self._request("POST", "/api/v1/profiles/" + _q(id) + "/page/evaluate", None, body)
+
+    def post_profiles_id_page_extract(self, id, body):
+        """Daten eines Tabs nach Feldern und CSS-Selektoren auslesen
+
+        POST /api/v1/profiles/{id}/page/extract"""
+        return self._request("POST", "/api/v1/profiles/" + _q(id) + "/page/extract", None, body)
+
+    def post_profiles_id_page_fill_form(self, id, body):
+        """Mehrere Formularfelder ausfüllen
+
+        POST /api/v1/profiles/{id}/page/fill-form"""
+        return self._request("POST", "/api/v1/profiles/" + _q(id) + "/page/fill-form", None, body)
+
+    def post_profiles_id_page_find(self, id, body):
+        """Text oder Elemente im Tab finden
+
+        POST /api/v1/profiles/{id}/page/find"""
+        return self._request("POST", "/api/v1/profiles/" + _q(id) + "/page/find", None, body)
+
+    def post_profiles_id_page_handle_dialog(self, id, body):
+        """JavaScript-Dialog annehmen oder abbrechen
+
+        POST /api/v1/profiles/{id}/page/handle-dialog"""
+        return self._request("POST", "/api/v1/profiles/" + _q(id) + "/page/handle-dialog", None, body)
+
+    def post_profiles_id_page_history(self, id, body):
+        """Im Tab vor, zurück oder neu laden
+
+        POST /api/v1/profiles/{id}/page/history"""
+        return self._request("POST", "/api/v1/profiles/" + _q(id) + "/page/history", None, body)
+
+    def post_profiles_id_page_hover(self, id, body):
+        """Maus über ein Element bewegen
+
+        POST /api/v1/profiles/{id}/page/hover"""
+        return self._request("POST", "/api/v1/profiles/" + _q(id) + "/page/hover", None, body)
+
+    def post_profiles_id_page_html(self, id, body):
+        """HTML des Tabs oder eines Elements lesen
+
+        POST /api/v1/profiles/{id}/page/html"""
+        return self._request("POST", "/api/v1/profiles/" + _q(id) + "/page/html", None, body)
+
+    def post_profiles_id_page_iframe_click(self, id, body):
+        """Element in einem Frame anklicken
+
+        POST /api/v1/profiles/{id}/page/iframe-click"""
+        return self._request("POST", "/api/v1/profiles/" + _q(id) + "/page/iframe-click", None, body)
+
+    def post_profiles_id_page_list(self, id, body):
+        """Offene Tabs auflisten
+
+        POST /api/v1/profiles/{id}/page/list"""
+        return self._request("POST", "/api/v1/profiles/" + _q(id) + "/page/list", None, body)
+
+    def post_profiles_id_page_login(self, id, body):
+        """Gespeicherten Login im Tab ausfüllen und absenden
+
+        POST /api/v1/profiles/{id}/page/login"""
+        return self._request("POST", "/api/v1/profiles/" + _q(id) + "/page/login", None, body)
+
+    def post_profiles_id_page_login_accounts(self, id, body):
+        """Passende gespeicherte Logins für den Tab auflisten
+
+        POST /api/v1/profiles/{id}/page/login-accounts"""
+        return self._request("POST", "/api/v1/profiles/" + _q(id) + "/page/login-accounts", None, body)
+
+    def post_profiles_id_page_manual_review(self, id, body):
+        """Profil sichtbar zur manuellen Prüfung öffnen
+
+        POST /api/v1/profiles/{id}/page/manual-review"""
+        return self._request("POST", "/api/v1/profiles/" + _q(id) + "/page/manual-review", None, body)
+
+    def post_profiles_id_page_markdown(self, id, body):
+        """Tab-Inhalt als Markdown lesen
+
+        POST /api/v1/profiles/{id}/page/markdown"""
+        return self._request("POST", "/api/v1/profiles/" + _q(id) + "/page/markdown", None, body)
+
+    def post_profiles_id_page_navigate(self, id, body):
+        """Tab zu einer Adresse navigieren und auf das Laden warten
+
+        POST /api/v1/profiles/{id}/page/navigate"""
+        return self._request("POST", "/api/v1/profiles/" + _q(id) + "/page/navigate", None, body)
+
+    def post_profiles_id_page_network_record(self, id, body):
+        """Netzwerkverkehr des Tabs als HAR-Datei aufzeichnen
+
+        POST /api/v1/profiles/{id}/page/network-record"""
+        return self._request("POST", "/api/v1/profiles/" + _q(id) + "/page/network-record", None, body)
+
+    def post_profiles_id_page_network_requests(self, id, body):
+        """Netzwerkanfragen des Tabs auflisten
+
+        POST /api/v1/profiles/{id}/page/network-requests"""
+        return self._request("POST", "/api/v1/profiles/" + _q(id) + "/page/network-requests", None, body)
+
+    def post_profiles_id_page_open(self, id, body):
+        """Neuen Tab mit einer Adresse öffnen
+
+        POST /api/v1/profiles/{id}/page/open"""
+        return self._request("POST", "/api/v1/profiles/" + _q(id) + "/page/open", None, body)
+
+    def post_profiles_id_page_pdf(self, id, body):
+        """Tab als PDF ausgeben
+
+        POST /api/v1/profiles/{id}/page/pdf"""
+        return self._request("POST", "/api/v1/profiles/" + _q(id) + "/page/pdf", None, body)
+
+    def post_profiles_id_page_pick_element(self, id, body):
+        """Element im sichtbaren Browser vom Nutzer anklicken lassen
+
+        POST /api/v1/profiles/{id}/page/pick-element"""
+        return self._request("POST", "/api/v1/profiles/" + _q(id) + "/page/pick-element", None, body)
+
+    def post_profiles_id_page_press_key(self, id, body):
+        """Taste oder Tastenkombination drücken
+
+        POST /api/v1/profiles/{id}/page/press-key"""
+        return self._request("POST", "/api/v1/profiles/" + _q(id) + "/page/press-key", None, body)
+
+    def post_profiles_id_page_resize(self, id, body):
+        """Fenstergröße des Tabs ändern
+
+        POST /api/v1/profiles/{id}/page/resize"""
+        return self._request("POST", "/api/v1/profiles/" + _q(id) + "/page/resize", None, body)
+
+    def post_profiles_id_page_resume(self, id, body):
+        """Seitenaktionen nach der manuellen Prüfung fortsetzen
+
+        POST /api/v1/profiles/{id}/page/resume"""
+        return self._request("POST", "/api/v1/profiles/" + _q(id) + "/page/resume", None, body)
+
+    def post_profiles_id_page_review_status(self, id, body):
+        """Status der manuellen Prüfung abfragen
+
+        POST /api/v1/profiles/{id}/page/review-status"""
+        return self._request("POST", "/api/v1/profiles/" + _q(id) + "/page/review-status", None, body)
+
+    def post_profiles_id_page_screenshot(self, id, body):
+        """Bildschirmfoto von Tab, ganzer Seite oder Element aufnehmen
+
+        POST /api/v1/profiles/{id}/page/screenshot"""
+        return self._request("POST", "/api/v1/profiles/" + _q(id) + "/page/screenshot", None, body)
+
+    def post_profiles_id_page_scroll(self, id, body):
+        """Tab oder Element scrollen
+
+        POST /api/v1/profiles/{id}/page/scroll"""
+        return self._request("POST", "/api/v1/profiles/" + _q(id) + "/page/scroll", None, body)
+
+    def post_profiles_id_page_select(self, id, body):
+        """Wert in einer Auswahlliste setzen
+
+        POST /api/v1/profiles/{id}/page/select"""
+        return self._request("POST", "/api/v1/profiles/" + _q(id) + "/page/select", None, body)
+
+    def post_profiles_id_page_snapshot(self, id, body):
+        """Kompakten Seitenaufbau mit Elementkennungen lesen
+
+        POST /api/v1/profiles/{id}/page/snapshot"""
+        return self._request("POST", "/api/v1/profiles/" + _q(id) + "/page/snapshot", None, body)
+
+    def post_profiles_id_page_text(self, id, body):
+        """Sichtbaren Text eines Tabs lesen
+
+        POST /api/v1/profiles/{id}/page/text"""
+        return self._request("POST", "/api/v1/profiles/" + _q(id) + "/page/text", None, body)
+
+    def post_profiles_id_page_type(self, id, body):
+        """Text in ein Feld tippen
+
+        POST /api/v1/profiles/{id}/page/type"""
+        return self._request("POST", "/api/v1/profiles/" + _q(id) + "/page/type", None, body)
+
+    def post_profiles_id_page_upload(self, id, body):
+        """Hinterlegte Dateien in ein Dateifeld einsetzen
+
+        POST /api/v1/profiles/{id}/page/upload"""
+        return self._request("POST", "/api/v1/profiles/" + _q(id) + "/page/upload", None, body)
+
+    def post_profiles_id_page_wait_for(self, id, body):
+        """Auf Element oder Text warten
+
+        POST /api/v1/profiles/{id}/page/wait-for"""
+        return self._request("POST", "/api/v1/profiles/" + _q(id) + "/page/wait-for", None, body)
+
+    def post_profiles_id_page_wait_for_download(self, id, body):
+        """Auf das Ende eines Downloads warten
+
+        POST /api/v1/profiles/{id}/page/wait-for-download"""
+        return self._request("POST", "/api/v1/profiles/" + _q(id) + "/page/wait-for-download", None, body)
+
     def get_profiles_id_pages(self, id):
         """Offene Tabs (target_id, type, title, url) eines laufenden Profils abrufen
 
         GET /api/v1/profiles/{id}/pages"""
         return self._request("GET", "/api/v1/profiles/" + _q(id) + "/pages", None, None)
+
+    def get_profiles_id_passkeys(self, id):
+        """Im Profil gespeicherte Passkeys ohne privaten Schlüssel
+
+        GET /api/v1/profiles/{id}/passkeys"""
+        return self._request("GET", "/api/v1/profiles/" + _q(id) + "/passkeys", None, None)
+
+    def delete_profiles_id_passkeys_passkeyid(self, id, passkey_id):
+        """Gespeicherten Passkey aus dem Profil löschen
+
+        DELETE /api/v1/profiles/{id}/passkeys/{passkeyId}"""
+        return self._request("DELETE", "/api/v1/profiles/" + _q(id) + "/passkeys/" + _q(passkey_id), None, None)
 
     def post_profiles_id_proxy_test(self, id, body, *, ip_checker=None, detect_protocol=None):
         """Gespeicherte Profilverbindung ohne Browserstart prüfen; Ausgangs-IP und Land bei unveränderter Konfiguration speichern
@@ -1929,6 +2346,30 @@ class TabGeckoClient:
 
         POST /api/v1/profiles/{id}/runtime/proxy"""
         return self._request("POST", "/api/v1/profiles/" + _q(id) + "/runtime/proxy", None, body)
+
+    def post_profiles_id_runtime_proxy_apply(self, id, body):
+        """Gespeicherten Proxy des Profils prüfen und ohne Browser-Neustart in der laufenden Sitzung übernehmen; bei Proxygruppen einen anderen Proxy der Gruppe
+
+        POST /api/v1/profiles/{id}/runtime/proxy/apply"""
+        return self._request("POST", "/api/v1/profiles/" + _q(id) + "/runtime/proxy/apply", None, body)
+
+    def post_profiles_id_runtime_type(self, id, body):
+        """Text mit einzelnen Tastendrücken in das aktive Feld des geöffneten Profils eintippen
+
+        POST /api/v1/profiles/{id}/runtime/type"""
+        return self._request("POST", "/api/v1/profiles/" + _q(id) + "/runtime/type", None, body)
+
+    def delete_profiles_id_runtime_type(self, id):
+        """Laufendes Eintippen im geöffneten Profil abbrechen
+
+        DELETE /api/v1/profiles/{id}/runtime/type"""
+        return self._request("DELETE", "/api/v1/profiles/" + _q(id) + "/runtime/type", None, None)
+
+    def post_profiles_id_runtime_type_code(self, id, body):
+        """Aktuellen 2FA-Code des zur Seite passenden Kontos in das Codefeld des geöffneten Profils eintippen
+
+        POST /api/v1/profiles/{id}/runtime/type-code"""
+        return self._request("POST", "/api/v1/profiles/" + _q(id) + "/runtime/type-code", None, body)
 
     def post_profiles_id_session_storage_export(self, id, body):
         """Session Storage geöffneter Tabs für explizite Origins exportieren
@@ -1983,6 +2424,12 @@ class TabGeckoClient:
 
         PUT /api/v1/profiles/{id}/storage-state"""
         return self._request("PUT", "/api/v1/profiles/" + _q(id) + "/storage-state", {"mode": mode, "skip_expired": skip_expired}, body)
+
+    def post_profiles_id_web_request(self, id, body):
+        """Webadresse mit Browser, Proxy und Cookies des Profils abrufen, ohne sichtbaren Tab
+
+        POST /api/v1/profiles/{id}/web-request"""
+        return self._request("POST", "/api/v1/profiles/" + _q(id) + "/web-request", None, body)
 
     def post_profiles_id_website_storage_export(self, id, body):
         """Website-Speicher geöffneter Tabs und Frames mit Partitionenzuordnung exportieren
@@ -2067,6 +2514,12 @@ class TabGeckoClient:
 
         POST /api/v1/proxies/test"""
         return self._request("POST", "/api/v1/proxies/test", None, body)
+
+    def get_proxies_traffic(self, *, id=None, days=None):
+        """Datenverbrauch je gespeichertem Proxy: heute, 7 Tage, 30 Tage
+
+        GET /api/v1/proxies/traffic"""
+        return self._request("GET", "/api/v1/proxies/traffic", {"id": id, "days": days}, None)
 
     def get_proxies_id(self, id):
         """Proxy abrufen
@@ -2933,7 +3386,7 @@ class TabGeckoClient:
         return self._request("POST", "/api/v1/vault/lock", None, None)
 
     def get_vault_missing(self):
-        """Nach dem Zurücksetzen des Tresors noch fehlende Geheimnisse (Proxys, Konten, eigene Proxys)
+        """Nach dem Zurücksetzen des Tresors noch fehlende Geheimnisse (Proxys, Konten, eigene Proxys, Passkeys)
 
         GET /api/v1/vault/missing"""
         return self._request("GET", "/api/v1/vault/missing", None, None)

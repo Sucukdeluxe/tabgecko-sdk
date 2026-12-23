@@ -371,7 +371,7 @@ export class TabGeckoClient {
     };
   }
 
-  private async request<T>(method: string, path: string, query?: Query, body?: unknown): Promise<T> {
+  private async request<T>(method: string, path: string, query?: Query, body?: unknown, binary = false): Promise<T> {
     const search = new URLSearchParams();
     for (const [key, value] of Object.entries(query ?? {})) {
       if (value === undefined || value === null) continue;
@@ -403,6 +403,7 @@ export class TabGeckoClient {
         await sleepWithSignal(delayMs, this.signal);
         continue;
       }
+      if (binary && response.ok) return (await response.arrayBuffer()) as T;
       const text = await response.text();
       let data: unknown;
       try {
@@ -483,6 +484,55 @@ export class TabGeckoClient {
       error: string | null;
     }> {
     return this.request('GET', `/api/v1/account/status`, undefined, undefined);
+  }
+
+  /**
+   * Zugriffsregeln für MCP-Zugänge lesen
+   *
+   * `GET /api/v1/agent-policies`
+   */
+  getAgentPolicies(): Promise<{
+      default: {
+        allowed_domains: null | string[];
+        blocked_domains: string[];
+        confirm: ("login" | "upload" | "script" | "sensitive_click" | "delete")[];
+      } | null;
+      tokens: Record<string, {
+          allowed_domains: null | string[];
+          blocked_domains: string[];
+          confirm: ("login" | "upload" | "script" | "sensitive_click" | "delete")[];
+        }>;
+    }> {
+    return this.request('GET', `/api/v1/agent-policies`, undefined, undefined);
+  }
+
+  /**
+   * Zugriffsregeln für einen MCP-Zugang oder als Standard festlegen
+   *
+   * `PUT /api/v1/agent-policies/{id}`
+   */
+  putAgentPoliciesId(id: string, body: {
+      allowed_domains: null | string[];
+      blocked_domains: string[];
+      confirm: ("login" | "upload" | "script" | "sensitive_click" | "delete")[];
+    }): Promise<{
+      allowed_domains: null | string[];
+      blocked_domains: string[];
+      confirm: ("login" | "upload" | "script" | "sensitive_click" | "delete")[];
+    }> {
+    return this.request('PUT', `/api/v1/agent-policies/${encodeURIComponent(String(id))}`, undefined, body);
+  }
+
+  /**
+   * Zugriffsregeln eines MCP-Zugangs entfernen
+   *
+   * `DELETE /api/v1/agent-policies/{id}`
+   */
+  deleteAgentPoliciesId(id: string): Promise<{
+      id: string;
+      deleted: true;
+    }> {
+    return this.request('DELETE', `/api/v1/agent-policies/${encodeURIComponent(String(id))}`, undefined, undefined);
   }
 
   /**
@@ -607,6 +657,7 @@ export class TabGeckoClient {
       headless?: boolean;
       close_after?: boolean;
       shuffle?: boolean;
+      accept_consent?: boolean;
       timeout_ms?: number;
     }): Promise<{
       ok: boolean;
@@ -626,11 +677,243 @@ export class TabGeckoClient {
           final_url: null | string;
           ok: boolean;
           duration_ms: number;
+          consent_accepted: boolean;
           error: null | string;
         })[];
       })[];
     }> {
     return this.request('POST', `/api/v1/automation/cookie-robot/run`, undefined, body);
+  }
+
+  /**
+   * Zeitpläne des Cookie-Roboters auflisten
+   *
+   * `GET /api/v1/automation/cookie-robot/schedules`
+   */
+  getAutomationCookieRobotSchedules(): Promise<{
+      items: ({
+        id: string;
+        name: string;
+        enabled: boolean;
+        running: boolean;
+        schedule: {
+          next_at: number;
+          interval_minutes: number;
+          time_zone?: string;
+          remaining_runs?: number;
+          end_at?: number;
+          revision?: string;
+          calendar?: {
+            frequency: "daily" | "weekly" | "monthly" | "yearly";
+            start_date: string;
+            time: string;
+            weekdays?: number[];
+            month?: number;
+            month_day?: -1 | number;
+          };
+        } | null;
+        robot: {
+          profile_id?: string;
+          profile_ids?: string[];
+          urls: string[];
+          dwell_ms?: number;
+          scroll?: boolean;
+          headless?: boolean;
+          close_after?: boolean;
+          shuffle?: boolean;
+          accept_consent?: boolean;
+          timeout_ms?: number;
+        };
+        created_at: number;
+        updated_at: number;
+        last_run: {
+          started_at: number;
+          finished_at: number;
+          ok: boolean;
+          succeeded_profiles: number;
+          failed_profiles: number;
+          error: string | null;
+        } | null;
+      })[];
+    }> {
+    return this.request('GET', `/api/v1/automation/cookie-robot/schedules`, undefined, undefined);
+  }
+
+  /**
+   * Zeitplan für den Cookie-Roboter anlegen
+   *
+   * `POST /api/v1/automation/cookie-robot/schedules`
+   */
+  postAutomationCookieRobotSchedules(body: {
+      name: string;
+      enabled?: boolean;
+      schedule: {
+        next_at: number;
+        interval_minutes: number;
+        time_zone?: string;
+        remaining_runs?: number;
+        end_at?: number;
+        revision?: string;
+        calendar?: {
+          frequency: "daily" | "weekly" | "monthly" | "yearly";
+          start_date: string;
+          time: string;
+          weekdays?: number[];
+          month?: number;
+          month_day?: -1 | number;
+        };
+      };
+      robot: {
+        profile_id?: string;
+        profile_ids?: string[];
+        urls: string[];
+        dwell_ms?: number;
+        scroll?: boolean;
+        headless?: boolean;
+        close_after?: boolean;
+        shuffle?: boolean;
+        accept_consent?: boolean;
+        timeout_ms?: number;
+      };
+    }): Promise<{
+      id: string;
+      name: string;
+      enabled: boolean;
+      running: boolean;
+      schedule: {
+        next_at: number;
+        interval_minutes: number;
+        time_zone?: string;
+        remaining_runs?: number;
+        end_at?: number;
+        revision?: string;
+        calendar?: {
+          frequency: "daily" | "weekly" | "monthly" | "yearly";
+          start_date: string;
+          time: string;
+          weekdays?: number[];
+          month?: number;
+          month_day?: -1 | number;
+        };
+      } | null;
+      robot: {
+        profile_id?: string;
+        profile_ids?: string[];
+        urls: string[];
+        dwell_ms?: number;
+        scroll?: boolean;
+        headless?: boolean;
+        close_after?: boolean;
+        shuffle?: boolean;
+        accept_consent?: boolean;
+        timeout_ms?: number;
+      };
+      created_at: number;
+      updated_at: number;
+      last_run: {
+        started_at: number;
+        finished_at: number;
+        ok: boolean;
+        succeeded_profiles: number;
+        failed_profiles: number;
+        error: string | null;
+      } | null;
+    }> {
+    return this.request('POST', `/api/v1/automation/cookie-robot/schedules`, undefined, body);
+  }
+
+  /**
+   * Zeitplan des Cookie-Roboters ändern, pausieren oder fortsetzen
+   *
+   * `PATCH /api/v1/automation/cookie-robot/schedules/{id}`
+   */
+  patchAutomationCookieRobotSchedulesId(id: string, body: {
+      name?: string;
+      enabled?: boolean;
+      schedule?: {
+        next_at: number;
+        interval_minutes: number;
+        time_zone?: string;
+        remaining_runs?: number;
+        end_at?: number;
+        revision?: string;
+        calendar?: {
+          frequency: "daily" | "weekly" | "monthly" | "yearly";
+          start_date: string;
+          time: string;
+          weekdays?: number[];
+          month?: number;
+          month_day?: -1 | number;
+        };
+      };
+      robot?: {
+        profile_id?: string;
+        profile_ids?: string[];
+        urls: string[];
+        dwell_ms?: number;
+        scroll?: boolean;
+        headless?: boolean;
+        close_after?: boolean;
+        shuffle?: boolean;
+        accept_consent?: boolean;
+        timeout_ms?: number;
+      };
+    }): Promise<{
+      id: string;
+      name: string;
+      enabled: boolean;
+      running: boolean;
+      schedule: {
+        next_at: number;
+        interval_minutes: number;
+        time_zone?: string;
+        remaining_runs?: number;
+        end_at?: number;
+        revision?: string;
+        calendar?: {
+          frequency: "daily" | "weekly" | "monthly" | "yearly";
+          start_date: string;
+          time: string;
+          weekdays?: number[];
+          month?: number;
+          month_day?: -1 | number;
+        };
+      } | null;
+      robot: {
+        profile_id?: string;
+        profile_ids?: string[];
+        urls: string[];
+        dwell_ms?: number;
+        scroll?: boolean;
+        headless?: boolean;
+        close_after?: boolean;
+        shuffle?: boolean;
+        accept_consent?: boolean;
+        timeout_ms?: number;
+      };
+      created_at: number;
+      updated_at: number;
+      last_run: {
+        started_at: number;
+        finished_at: number;
+        ok: boolean;
+        succeeded_profiles: number;
+        failed_profiles: number;
+        error: string | null;
+      } | null;
+    }> {
+    return this.request('PATCH', `/api/v1/automation/cookie-robot/schedules/${encodeURIComponent(String(id))}`, undefined, body);
+  }
+
+  /**
+   * Zeitplan des Cookie-Roboters löschen
+   *
+   * `DELETE /api/v1/automation/cookie-robot/schedules/{id}`
+   */
+  deleteAutomationCookieRobotSchedulesId(id: string): Promise<{
+      deleted: boolean;
+    }> {
+    return this.request('DELETE', `/api/v1/automation/cookie-robot/schedules/${encodeURIComponent(String(id))}`, undefined, undefined);
   }
 
   /**
@@ -762,6 +1045,32 @@ export class TabGeckoClient {
       }[];
     }> {
     return this.request('PUT', `/api/v1/automation/groups`, undefined, body);
+  }
+
+  /**
+   * Alle RPA-Schritte mit Pflichtfeldern, Feldschemas und Beispiel auflisten
+   *
+   * `GET /api/v1/automation/node-types`
+   */
+  getAutomationNodeTypes(): Promise<{
+      items: {
+        action: string;
+        category: string;
+        title: string;
+        description: string;
+        required: string[];
+        optional: string[];
+        fields: Record<string, unknown>;
+        example: Record<string, unknown>;
+      }[];
+      common_fields: Record<string, unknown>;
+      limits: {
+        max_steps: number;
+        max_profiles: number;
+        max_concurrency: number;
+      };
+    }> {
+    return this.request('GET', `/api/v1/automation/node-types`, undefined, undefined);
   }
 
   /**
@@ -953,7 +1262,7 @@ export class TabGeckoClient {
           overwrite?: boolean;
         };
         service?: {
-          kind: "http" | "google_sheets" | "otp";
+          kind: "http" | "google_sheets" | "otp" | "imap";
           source_variable?: string;
         };
         network?: {
@@ -1144,7 +1453,7 @@ export class TabGeckoClient {
           overwrite?: boolean;
         };
         service?: {
-          kind: "http" | "google_sheets" | "otp";
+          kind: "http" | "google_sheets" | "otp" | "imap";
           source_variable?: string;
         };
         network?: {
@@ -1334,7 +1643,7 @@ export class TabGeckoClient {
           overwrite?: boolean;
         };
         service?: {
-          kind: "http" | "google_sheets" | "otp";
+          kind: "http" | "google_sheets" | "otp" | "imap";
           source_variable?: string;
         };
         network?: {
@@ -1534,7 +1843,7 @@ export class TabGeckoClient {
           overwrite?: boolean;
         };
         service?: {
-          kind: "http" | "google_sheets" | "otp";
+          kind: "http" | "google_sheets" | "otp" | "imap";
           source_variable?: string;
         };
         network?: {
@@ -1760,7 +2069,7 @@ export class TabGeckoClient {
           overwrite?: boolean;
         };
         service?: {
-          kind: "http" | "google_sheets" | "otp";
+          kind: "http" | "google_sheets" | "otp" | "imap";
           source_variable?: string;
         };
         network?: {
@@ -2685,7 +2994,7 @@ export class TabGeckoClient {
             overwrite?: boolean;
           };
           service?: {
-            kind: "http" | "google_sheets" | "otp";
+            kind: "http" | "google_sheets" | "otp" | "imap";
             source_variable?: string;
           };
           network?: {
@@ -2871,7 +3180,7 @@ export class TabGeckoClient {
           overwrite?: boolean;
         };
         service?: {
-          kind: "http" | "google_sheets" | "otp";
+          kind: "http" | "google_sheets" | "otp" | "imap";
           source_variable?: string;
         };
         network?: {
@@ -3183,7 +3492,7 @@ export class TabGeckoClient {
             overwrite?: boolean;
           };
           service?: {
-            kind: "http" | "google_sheets" | "otp";
+            kind: "http" | "google_sheets" | "otp" | "imap";
             source_variable?: string;
           };
           network?: {
@@ -3409,7 +3718,7 @@ export class TabGeckoClient {
           overwrite?: boolean;
         };
         service?: {
-          kind: "http" | "google_sheets" | "otp";
+          kind: "http" | "google_sheets" | "otp" | "imap";
           source_variable?: string;
         };
         network?: {
@@ -3626,7 +3935,7 @@ export class TabGeckoClient {
           overwrite?: boolean;
         };
         service?: {
-          kind: "http" | "google_sheets" | "otp";
+          kind: "http" | "google_sheets" | "otp" | "imap";
           source_variable?: string;
         };
         network?: {
@@ -3852,7 +4161,7 @@ export class TabGeckoClient {
             overwrite?: boolean;
           };
           service?: {
-            kind: "http" | "google_sheets" | "otp";
+            kind: "http" | "google_sheets" | "otp" | "imap";
             source_variable?: string;
           };
           network?: {
@@ -4087,7 +4396,7 @@ export class TabGeckoClient {
             overwrite?: boolean;
           };
           service?: {
-            kind: "http" | "google_sheets" | "otp";
+            kind: "http" | "google_sheets" | "otp" | "imap";
             source_variable?: string;
           };
           network?: {
@@ -4314,7 +4623,7 @@ export class TabGeckoClient {
           overwrite?: boolean;
         };
         service?: {
-          kind: "http" | "google_sheets" | "otp";
+          kind: "http" | "google_sheets" | "otp" | "imap";
           source_variable?: string;
         };
         network?: {
@@ -4531,7 +4840,7 @@ export class TabGeckoClient {
           overwrite?: boolean;
         };
         service?: {
-          kind: "http" | "google_sheets" | "otp";
+          kind: "http" | "google_sheets" | "otp" | "imap";
           source_variable?: string;
         };
         network?: {
@@ -4692,6 +5001,29 @@ export class TabGeckoClient {
   }
 
   /**
+   * Ablauf als Playwright-Code ausgeben
+   *
+   * `GET /api/v1/automation/workflows/{id}/code`
+   */
+  getAutomationWorkflowsIdCode(id: string, query?: {
+      language?: "javascript" | "python";
+    }): Promise<{
+      language: string;
+      file_name: string;
+      code: string;
+      inputs: string[];
+      files: string[];
+      unsupported: {
+        workflow: string;
+        step: number;
+        action: string;
+        reason: string;
+      }[];
+    }> {
+    return this.request('GET', `/api/v1/automation/workflows/${encodeURIComponent(String(id))}/code`, query, undefined);
+  }
+
+  /**
    * Ablauf oder eigene Vorlage kopieren
    *
    * `POST /api/v1/automation/workflows/{id}/copy`
@@ -4770,7 +5102,7 @@ export class TabGeckoClient {
           overwrite?: boolean;
         };
         service?: {
-          kind: "http" | "google_sheets" | "otp";
+          kind: "http" | "google_sheets" | "otp" | "imap";
           source_variable?: string;
         };
         network?: {
@@ -4927,6 +5259,8 @@ export class TabGeckoClient {
   postAutomationWorkflowsIdProfilesRun(id: string, body: {
       profile_ids: string[];
       concurrency?: number;
+    }, query?: {
+      operation_id?: string;
     }): Promise<{
       control?: {
         state: "pausing" | "paused";
@@ -4993,7 +5327,7 @@ export class TabGeckoClient {
         variables: Record<string, string>;
       })[];
     }> {
-    return this.request('POST', `/api/v1/automation/workflows/${encodeURIComponent(String(id))}/profiles/run`, undefined, body);
+    return this.request('POST', `/api/v1/automation/workflows/${encodeURIComponent(String(id))}/profiles/run`, query, body);
   }
 
   /**
@@ -5001,7 +5335,9 @@ export class TabGeckoClient {
    *
    * `POST /api/v1/automation/workflows/{id}/profiles/{profileId}/run`
    */
-  postAutomationWorkflowsIdProfilesProfileidRun(id: string, profileId: string): Promise<{
+  postAutomationWorkflowsIdProfilesProfileidRun(id: string, profileId: string, query?: {
+      operation_id?: string;
+    }): Promise<{
       control?: {
         state: "pausing" | "paused";
         requested_at: number;
@@ -5067,15 +5403,17 @@ export class TabGeckoClient {
         variables: Record<string, string>;
       })[];
     }> {
-    return this.request('POST', `/api/v1/automation/workflows/${encodeURIComponent(String(id))}/profiles/${encodeURIComponent(String(profileId))}/run`, undefined, undefined);
+    return this.request('POST', `/api/v1/automation/workflows/${encodeURIComponent(String(id))}/profiles/${encodeURIComponent(String(profileId))}/run`, query, undefined);
   }
 
   /**
-   * RPA-Aufgabe starten
+   * RPA-Aufgabe starten; dieselbe operation_id startet nur einmal
    *
    * `POST /api/v1/automation/workflows/{id}/run`
    */
-  postAutomationWorkflowsIdRun(id: string): Promise<{
+  postAutomationWorkflowsIdRun(id: string, query?: {
+      operation_id?: string;
+    }): Promise<{
       control?: {
         state: "pausing" | "paused";
         requested_at: number;
@@ -5141,7 +5479,7 @@ export class TabGeckoClient {
         variables: Record<string, string>;
       })[];
     }> {
-    return this.request('POST', `/api/v1/automation/workflows/${encodeURIComponent(String(id))}/run`, undefined, undefined);
+    return this.request('POST', `/api/v1/automation/workflows/${encodeURIComponent(String(id))}/run`, query, undefined);
   }
 
   /**
@@ -5220,7 +5558,7 @@ export class TabGeckoClient {
             overwrite?: boolean;
           };
           service?: {
-            kind: "http" | "google_sheets" | "otp";
+            kind: "http" | "google_sheets" | "otp" | "imap";
             source_variable?: string;
           };
           network?: {
@@ -5398,7 +5736,7 @@ export class TabGeckoClient {
             overwrite?: boolean;
           };
           service?: {
-            kind: "http" | "google_sheets" | "otp";
+            kind: "http" | "google_sheets" | "otp" | "imap";
             source_variable?: string;
           };
           network?: {
@@ -5643,7 +5981,7 @@ export class TabGeckoClient {
           overwrite?: boolean;
         };
         service?: {
-          kind: "http" | "google_sheets" | "otp";
+          kind: "http" | "google_sheets" | "otp" | "imap";
           source_variable?: string;
         };
         network?: {
@@ -5872,7 +6210,7 @@ export class TabGeckoClient {
           overwrite?: boolean;
         };
         service?: {
-          kind: "http" | "google_sheets" | "otp";
+          kind: "http" | "google_sheets" | "otp" | "imap";
           source_variable?: string;
         };
         network?: {
@@ -6473,6 +6811,28 @@ export class TabGeckoClient {
       removed: boolean;
     }> {
     return this.request('DELETE', `/api/v1/editor-drafts/${encodeURIComponent(String(kind))}/${encodeURIComponent(String(id))}`, query, undefined);
+  }
+
+  /**
+   * Verpasste Ereignisse der letzten Stunde nachholen
+   *
+   * `GET /api/v1/events/history`
+   */
+  getEventsHistory(query?: {
+      after?: string;
+      limit?: number;
+    }): Promise<{
+      items: {
+        id: string;
+        type: string;
+        at: number;
+        data: unknown;
+      }[];
+      last_event_id: string;
+      gap: boolean;
+      more: boolean;
+    }> {
+    return this.request('GET', `/api/v1/events/history`, query, undefined);
   }
 
   /**
@@ -7094,6 +7454,72 @@ export class TabGeckoClient {
   }
 
   /**
+   * Erlaubte Fingerprint-Felder und Werte für Kern und Betriebssystem auflisten
+   *
+   * `GET /api/v1/fingerprint/options`
+   */
+  getFingerprintOptions(query?: {
+      engine?: "chromium" | "firefox";
+      os?: "windows" | "macos" | "linux" | "android" | "ios";
+      engine_version?: string;
+    }): Promise<{
+      reference: number;
+      engine: string;
+      os: string;
+      fields: ({
+        name: string;
+        type: string;
+        engines: string[];
+        values: unknown[] | null;
+        minimum: null | number;
+        maximum: null | number;
+        default: string;
+        example: unknown;
+        requires: null | string;
+        description: string;
+      })[];
+      net: {
+        name: string;
+        values: unknown[];
+        default: unknown;
+        description: string;
+      }[];
+      screens: {
+        value: string;
+        width: number;
+        height: number;
+        pixel_ratio: number;
+        fits_host: boolean;
+      }[];
+      webgl: ({
+        vendor: null | string;
+        unmasked_vendor: string;
+        unmasked_renderer: string;
+        matches_host: boolean;
+      })[];
+      hardware_concurrency: {
+        value: number;
+        fits_host: boolean;
+      }[];
+      device_memory: {
+        value: number;
+        fits_host: boolean;
+      }[];
+      fonts: string[];
+      host: {
+        cores: number;
+        memory_gb: number;
+        gpu_vendor: null | string;
+        screen: {
+          width: number;
+          height: number;
+        } | null;
+      };
+    }> {
+    return this.request('GET', `/api/v1/fingerprint/options`, query, undefined);
+  }
+
+  /**
    * Fingerprint-Entwurf erzeugen und prüfen, ohne ein Profil zu speichern
    *
    * `POST /api/v1/fingerprint/preview`
@@ -7105,7 +7531,37 @@ export class TabGeckoClient {
       engine_auto_update?: boolean;
       os_version?: string | null;
       user_agent?: string | null;
-      fingerprint_overrides: Record<string, unknown>;
+      fingerprint_overrides: {
+        hardware_concurrency?: unknown;
+        device_memory?: unknown;
+        screen?: unknown;
+        fonts?: unknown;
+        webgl?: unknown;
+        webgl_config?: unknown;
+        webgpu?: unknown;
+        canvas?: unknown;
+        webgl_image?: unknown;
+        audio?: unknown;
+        client_rects?: unknown;
+        media_devices?: unknown;
+        media_devices_num?: unknown;
+        speech_switch?: unknown;
+        battery?: unknown;
+        gpu?: unknown;
+        languages_auto?: unknown;
+        languages?: unknown;
+        timezone_auto?: unknown;
+        timezone?: unknown;
+        location?: unknown;
+        location_switch?: unknown;
+        latitude?: unknown;
+        longitude?: unknown;
+        accuracy?: unknown;
+        do_not_track?: unknown;
+        device_name_switch?: unknown;
+        device_name?: unknown;
+        mac_address_config?: unknown;
+      };
       seeds?: {
         identity: number;
         canvas: number;
@@ -7995,7 +8451,7 @@ export class TabGeckoClient {
       items_offset?: number;
     }): Promise<{
       job_id: string;
-      provider: "adspower" | "dolphin_anty" | "gologin" | "octo_browser" | "multilogin_x";
+      provider: "adspower" | "dolphin_anty" | "gologin" | "octo_browser" | "multilogin_x" | "morelogin" | "undetectable" | "nstbrowser" | "incogniton" | "ixbrowser";
       state: "queued" | "fetching" | "running" | "completed" | "cancelled" | "failed";
       phase: "connecting" | "fetching_profiles" | "importing" | "finished" | "cancelled" | "failed";
       started_at: number;
@@ -8013,7 +8469,9 @@ export class TabGeckoClient {
         tags_created: number;
         proxies_created: number;
         proxies_reused: number;
+        proxies_left_out: number;
         cookies_imported: number;
+        accounts_imported: number;
       };
       error: {
         code: string;
@@ -8027,6 +8485,10 @@ export class TabGeckoClient {
         profile_no: null | number;
         display_no?: number;
         cookies_queued: number;
+        warning: {
+          code: string;
+          message: string;
+        } | null;
         error: {
           code: string;
           message: string;
@@ -8045,7 +8507,7 @@ export class TabGeckoClient {
    */
   postImportCompetitorJobsJobidCancel(jobId: string): Promise<{
       job_id: string;
-      provider: "adspower" | "dolphin_anty" | "gologin" | "octo_browser" | "multilogin_x";
+      provider: "adspower" | "dolphin_anty" | "gologin" | "octo_browser" | "multilogin_x" | "morelogin" | "undetectable" | "nstbrowser" | "incogniton" | "ixbrowser";
       state: "queued" | "fetching" | "running" | "completed" | "cancelled" | "failed";
       phase: "connecting" | "fetching_profiles" | "importing" | "finished" | "cancelled" | "failed";
       started_at: number;
@@ -8063,7 +8525,9 @@ export class TabGeckoClient {
         tags_created: number;
         proxies_created: number;
         proxies_reused: number;
+        proxies_left_out: number;
         cookies_imported: number;
+        accounts_imported: number;
       };
       error: {
         code: string;
@@ -8077,6 +8541,10 @@ export class TabGeckoClient {
         profile_no: null | number;
         display_no?: number;
         cookies_queued: number;
+        warning: {
+          code: string;
+          message: string;
+        } | null;
         error: {
           code: string;
           message: string;
@@ -8089,12 +8557,12 @@ export class TabGeckoClient {
   }
 
   /**
-   * 1-Klick-Anbieter-Migration prüfen (AdsPower, Dolphin Anty, GoLogin, Octo Browser, Multilogin X)
+   * 1-Klick-Anbieter-Migration prüfen (AdsPower, Dolphin Anty, GoLogin, Octo Browser, Multilogin X, MoreLogin, Undetectable, Nstbrowser, Incogniton, ixBrowser)
    *
    * `POST /api/v1/import/competitor/preview`
    */
   postImportCompetitorPreview(body: {
-      provider: "adspower" | "dolphin_anty" | "gologin" | "octo_browser" | "multilogin_x";
+      provider: "adspower" | "dolphin_anty" | "gologin" | "octo_browser" | "multilogin_x" | "morelogin" | "undetectable" | "nstbrowser" | "incogniton" | "ixbrowser";
       api_token?: string;
       connection_mode?: "cloud" | "local";
       base_url?: string;
@@ -8102,7 +8570,7 @@ export class TabGeckoClient {
       preview_limit?: number;
       check_cookies?: boolean;
     }): Promise<{
-      provider: "adspower" | "dolphin_anty" | "gologin" | "octo_browser" | "multilogin_x";
+      provider: "adspower" | "dolphin_anty" | "gologin" | "octo_browser" | "multilogin_x" | "morelogin" | "undetectable" | "nstbrowser" | "incogniton" | "ixbrowser";
       connection_mode: "cloud" | "local";
       total_profiles: number;
       groups_count: number;
@@ -8134,6 +8602,7 @@ export class TabGeckoClient {
         os: string;
         has_proxy: boolean;
         proxy_summary: null | string;
+        proxy_error: null | string;
         has_cookies: boolean;
         cookie_count: null | number;
         has_notes: boolean;
@@ -8153,7 +8622,7 @@ export class TabGeckoClient {
    * `POST /api/v1/import/competitor/run`
    */
   postImportCompetitorRun(body: {
-      provider: "adspower" | "dolphin_anty" | "gologin" | "octo_browser" | "multilogin_x";
+      provider: "adspower" | "dolphin_anty" | "gologin" | "octo_browser" | "multilogin_x" | "morelogin" | "undetectable" | "nstbrowser" | "incogniton" | "ixbrowser";
       api_token?: string;
       connection_mode?: "cloud" | "local";
       base_url?: string;
@@ -8167,12 +8636,13 @@ export class TabGeckoClient {
         import_groups?: boolean;
         import_tags?: boolean;
         import_notes?: boolean;
+        import_accounts?: boolean;
         conflict_mode?: "skip" | "rename";
         target_group_id?: string | null;
       };
     }): Promise<{
       job_id: string;
-      provider: "adspower" | "dolphin_anty" | "gologin" | "octo_browser" | "multilogin_x";
+      provider: "adspower" | "dolphin_anty" | "gologin" | "octo_browser" | "multilogin_x" | "morelogin" | "undetectable" | "nstbrowser" | "incogniton" | "ixbrowser";
       state: "queued" | "fetching" | "running" | "completed" | "cancelled" | "failed";
       phase: "connecting" | "fetching_profiles" | "importing" | "finished" | "cancelled" | "failed";
       started_at: number;
@@ -8190,7 +8660,9 @@ export class TabGeckoClient {
         tags_created: number;
         proxies_created: number;
         proxies_reused: number;
+        proxies_left_out: number;
         cookies_imported: number;
+        accounts_imported: number;
       };
       error: {
         code: string;
@@ -8204,6 +8676,10 @@ export class TabGeckoClient {
         profile_no: null | number;
         display_no?: number;
         cookies_queued: number;
+        warning: {
+          code: string;
+          message: string;
+        } | null;
         error: {
           code: string;
           message: string;
@@ -8213,6 +8689,60 @@ export class TabGeckoClient {
       items_truncated: boolean;
     }> {
     return this.request('POST', `/api/v1/import/competitor/run`, undefined, body);
+  }
+
+  /**
+   * Rückfragen und Bestätigungen von KI-Zugängen auflisten
+   *
+   * `GET /api/v1/input-requests`
+   */
+  getInputRequests(query?: {
+      open?: boolean;
+    }): Promise<{
+      items: ({
+        id: string;
+        kind: "question" | "confirmation" | "element";
+        status: "open" | "answered" | "declined" | "expired";
+        profile_id: string;
+        profile_name: string;
+        requester: string;
+        question: string;
+        details: string | null;
+        choices: string[];
+        allow_text: boolean;
+        answer: string | null;
+        created_at: number;
+        expires_at: number;
+        resolved_at: number | null;
+      })[];
+    }> {
+    return this.request('GET', `/api/v1/input-requests`, query, undefined);
+  }
+
+  /**
+   * Rückfrage beantworten oder ablehnen
+   *
+   * `POST /api/v1/input-requests/{id}/answer`
+   */
+  postInputRequestsIdAnswer(id: string, body: {
+      answer: string | null;
+    }): Promise<{
+      id: string;
+      kind: "question" | "confirmation" | "element";
+      status: "open" | "answered" | "declined" | "expired";
+      profile_id: string;
+      profile_name: string;
+      requester: string;
+      question: string;
+      details: string | null;
+      choices: string[];
+      allow_text: boolean;
+      answer: string | null;
+      created_at: number;
+      expires_at: number;
+      resolved_at: number | null;
+    }> {
+    return this.request('POST', `/api/v1/input-requests/${encodeURIComponent(String(id))}/answer`, undefined, body);
   }
 
   /**
@@ -8638,6 +9168,127 @@ export class TabGeckoClient {
   }
 
   /**
+   * Gespeicherte IMAP-Postfächer auflisten, ohne Passwörter
+   *
+   * `GET /api/v1/mailboxes`
+   */
+  getMailboxes(): Promise<{
+      items: ({
+        id: string;
+        name: string;
+        host: string;
+        port: number;
+        security: "tls" | "starttls";
+        username: string;
+        auth: "password" | "oauth2";
+        created_at: number;
+        updated_at: number;
+      })[];
+    }> {
+    return this.request('GET', `/api/v1/mailboxes`, undefined, undefined);
+  }
+
+  /**
+   * IMAP-Postfach speichern
+   *
+   * `POST /api/v1/mailboxes`
+   */
+  postMailboxes(body: {
+      name: string;
+      host: string;
+      username: string;
+      secret: string;
+      port?: number;
+      security?: "tls" | "starttls";
+      auth?: "password" | "oauth2";
+    }): Promise<{
+      id: string;
+      name: string;
+      host: string;
+      port: number;
+      security: "tls" | "starttls";
+      username: string;
+      auth: "password" | "oauth2";
+      created_at: number;
+      updated_at: number;
+    }> {
+    return this.request('POST', `/api/v1/mailboxes`, undefined, body);
+  }
+
+  /**
+   * IMAP-Postfach ändern
+   *
+   * `PATCH /api/v1/mailboxes/{id}`
+   */
+  patchMailboxesId(id: string, body: {
+      name?: string;
+      host?: string;
+      username?: string;
+      secret?: string;
+      port?: number;
+      security?: "tls" | "starttls";
+      auth?: "password" | "oauth2";
+    }): Promise<{
+      id: string;
+      name: string;
+      host: string;
+      port: number;
+      security: "tls" | "starttls";
+      username: string;
+      auth: "password" | "oauth2";
+      created_at: number;
+      updated_at: number;
+    }> {
+    return this.request('PATCH', `/api/v1/mailboxes/${encodeURIComponent(String(id))}`, undefined, body);
+  }
+
+  /**
+   * IMAP-Postfach löschen
+   *
+   * `DELETE /api/v1/mailboxes/{id}`
+   */
+  deleteMailboxesId(id: string): Promise<{
+      id: string;
+      deleted: true;
+    }> {
+    return this.request('DELETE', `/api/v1/mailboxes/${encodeURIComponent(String(id))}`, undefined, undefined);
+  }
+
+  /**
+   * E-Mails, Bestätigungscode oder Bestätigungslink aus einem Postfach lesen
+   *
+   * `POST /api/v1/mailboxes/{id}/messages`
+   */
+  postMailboxesIdMessages(id: string, body: {
+      folder?: string;
+      from?: string;
+      to?: string;
+      subject?: string;
+      since?: number;
+      unseen_only?: boolean;
+      mark_seen?: boolean;
+      limit?: number;
+      extract?: "messages" | "code" | "link";
+      digits?: number;
+      link_contains?: string;
+      wait_ms?: number;
+    }): Promise<{
+      code: string | null;
+      link: string | null;
+      messages: ({
+        uid: number;
+        from: string;
+        to: string;
+        subject: string;
+        received_at: number | null;
+        text: string;
+        links: string[];
+      })[];
+    }> {
+    return this.request('POST', `/api/v1/mailboxes/${encodeURIComponent(String(id))}/messages`, undefined, body);
+  }
+
+  /**
    * Unbekannte Profilordner: Ordner im Profilbereich ohne Datenbankeintrag (z. B. nach Wiederherstellung einer älteren Datenbanksicherung)
    *
    * `GET /api/v1/maintenance/orphans`
@@ -8748,7 +9399,37 @@ export class TabGeckoClient {
         os?: "windows" | "macos" | "linux" | "android" | "ios";
         os_version?: string | null;
         user_agent?: string | null;
-        fingerprint_overrides?: Record<string, unknown>;
+        fingerprint_overrides?: {
+          hardware_concurrency?: unknown;
+          device_memory?: unknown;
+          screen?: unknown;
+          fonts?: unknown;
+          webgl?: unknown;
+          webgl_config?: unknown;
+          webgpu?: unknown;
+          canvas?: unknown;
+          webgl_image?: unknown;
+          audio?: unknown;
+          client_rects?: unknown;
+          media_devices?: unknown;
+          media_devices_num?: unknown;
+          speech_switch?: unknown;
+          battery?: unknown;
+          gpu?: unknown;
+          languages_auto?: unknown;
+          languages?: unknown;
+          timezone_auto?: unknown;
+          timezone?: unknown;
+          location?: unknown;
+          location_switch?: unknown;
+          latitude?: unknown;
+          longitude?: unknown;
+          accuracy?: unknown;
+          do_not_track?: unknown;
+          device_name_switch?: unknown;
+          device_name?: unknown;
+          mac_address_config?: unknown;
+        };
         ip_checker?: string | null;
         browser_options?: {
           block_images?: boolean;
@@ -8760,6 +9441,7 @@ export class TabGeckoClient {
           block_extension_pages?: boolean;
           block_translation?: boolean;
           block_devtools?: boolean;
+          save_passkeys?: boolean;
           local_network?: {
             blocked: boolean;
             allowed_ports: string;
@@ -8774,16 +9456,44 @@ export class TabGeckoClient {
             server: string;
           };
         };
-        net?: Record<string, unknown>;
+        net?: {
+          webrtc_mode?: unknown;
+          loopback_protection?: unknown;
+        };
         start_mode?: "new_tab" | "last_tabs" | "urls" | "last_and_urls";
         start_urls?: string[];
         open_account_pages?: boolean;
         homepage?: string | null;
         launch_args?: string[];
         extension_set_id?: string | null;
-        storage_options?: Record<string, boolean>;
-        clear_on_close?: Record<string, boolean>;
+        storage_options?: {
+          cookies?: boolean;
+          local_storage?: boolean;
+          indexed_db?: boolean;
+          service_workers?: boolean;
+          history?: boolean;
+          passwords?: boolean;
+          bookmarks?: boolean;
+          extensions?: boolean;
+          extension_data?: boolean;
+          cache?: boolean;
+          [key: string]: boolean | undefined;
+        };
+        clear_on_close?: {
+          cookies?: boolean;
+          local_storage?: boolean;
+          indexed_db?: boolean;
+          service_workers?: boolean;
+          history?: boolean;
+          passwords?: boolean;
+          bookmarks?: boolean;
+          extensions?: boolean;
+          extension_data?: boolean;
+          cache?: boolean;
+          [key: string]: boolean | undefined;
+        };
         cache_dir_override?: string | null;
+        camera_video?: string | null;
         fingerprint_seeds?: {
           identity: number;
           canvas: number;
@@ -8873,7 +9583,37 @@ export class TabGeckoClient {
         os?: "windows" | "macos" | "linux" | "android" | "ios";
         os_version?: string | null;
         user_agent?: string | null;
-        fingerprint_overrides?: Record<string, unknown>;
+        fingerprint_overrides?: {
+          hardware_concurrency?: unknown;
+          device_memory?: unknown;
+          screen?: unknown;
+          fonts?: unknown;
+          webgl?: unknown;
+          webgl_config?: unknown;
+          webgpu?: unknown;
+          canvas?: unknown;
+          webgl_image?: unknown;
+          audio?: unknown;
+          client_rects?: unknown;
+          media_devices?: unknown;
+          media_devices_num?: unknown;
+          speech_switch?: unknown;
+          battery?: unknown;
+          gpu?: unknown;
+          languages_auto?: unknown;
+          languages?: unknown;
+          timezone_auto?: unknown;
+          timezone?: unknown;
+          location?: unknown;
+          location_switch?: unknown;
+          latitude?: unknown;
+          longitude?: unknown;
+          accuracy?: unknown;
+          do_not_track?: unknown;
+          device_name_switch?: unknown;
+          device_name?: unknown;
+          mac_address_config?: unknown;
+        };
         ip_checker?: string | null;
         browser_options?: {
           block_images?: boolean;
@@ -8885,6 +9625,7 @@ export class TabGeckoClient {
           block_extension_pages?: boolean;
           block_translation?: boolean;
           block_devtools?: boolean;
+          save_passkeys?: boolean;
           local_network?: {
             blocked: boolean;
             allowed_ports: string;
@@ -8899,16 +9640,44 @@ export class TabGeckoClient {
             server: string;
           };
         };
-        net?: Record<string, unknown>;
+        net?: {
+          webrtc_mode?: unknown;
+          loopback_protection?: unknown;
+        };
         start_mode?: "new_tab" | "last_tabs" | "urls" | "last_and_urls";
         start_urls?: string[];
         open_account_pages?: boolean;
         homepage?: string | null;
         launch_args?: string[];
         extension_set_id?: string | null;
-        storage_options?: Record<string, boolean>;
-        clear_on_close?: Record<string, boolean>;
+        storage_options?: {
+          cookies?: boolean;
+          local_storage?: boolean;
+          indexed_db?: boolean;
+          service_workers?: boolean;
+          history?: boolean;
+          passwords?: boolean;
+          bookmarks?: boolean;
+          extensions?: boolean;
+          extension_data?: boolean;
+          cache?: boolean;
+          [key: string]: boolean | undefined;
+        };
+        clear_on_close?: {
+          cookies?: boolean;
+          local_storage?: boolean;
+          indexed_db?: boolean;
+          service_workers?: boolean;
+          history?: boolean;
+          passwords?: boolean;
+          bookmarks?: boolean;
+          extensions?: boolean;
+          extension_data?: boolean;
+          cache?: boolean;
+          [key: string]: boolean | undefined;
+        };
         cache_dir_override?: string | null;
+        camera_video?: string | null;
         fingerprint_seeds?: {
           identity: number;
           canvas: number;
@@ -9230,6 +9999,7 @@ export class TabGeckoClient {
           block_extension_pages?: boolean;
           block_translation?: boolean;
           block_devtools?: boolean;
+          save_passkeys?: boolean;
           local_network?: {
             blocked: boolean;
             allowed_ports: string;
@@ -9254,6 +10024,7 @@ export class TabGeckoClient {
         storage_options: Record<string, boolean>;
         clear_on_close: Record<string, boolean>;
         cache_dir_override: null | string;
+        camera_video: null | string;
         source: null | string;
         imported_from: null | string;
         runtime_state: string;
@@ -9331,7 +10102,37 @@ export class TabGeckoClient {
       os?: "windows" | "macos" | "linux" | "android" | "ios";
       os_version?: string | null;
       user_agent?: string | null;
-      fingerprint_overrides?: Record<string, unknown>;
+      fingerprint_overrides?: {
+        hardware_concurrency?: unknown;
+        device_memory?: unknown;
+        screen?: unknown;
+        fonts?: unknown;
+        webgl?: unknown;
+        webgl_config?: unknown;
+        webgpu?: unknown;
+        canvas?: unknown;
+        webgl_image?: unknown;
+        audio?: unknown;
+        client_rects?: unknown;
+        media_devices?: unknown;
+        media_devices_num?: unknown;
+        speech_switch?: unknown;
+        battery?: unknown;
+        gpu?: unknown;
+        languages_auto?: unknown;
+        languages?: unknown;
+        timezone_auto?: unknown;
+        timezone?: unknown;
+        location?: unknown;
+        location_switch?: unknown;
+        latitude?: unknown;
+        longitude?: unknown;
+        accuracy?: unknown;
+        do_not_track?: unknown;
+        device_name_switch?: unknown;
+        device_name?: unknown;
+        mac_address_config?: unknown;
+      };
       proxy?: {
         ssh_private_key?: string | null;
         ssh_key_passphrase?: string | null;
@@ -9356,6 +10157,7 @@ export class TabGeckoClient {
         block_extension_pages?: boolean;
         block_translation?: boolean;
         block_devtools?: boolean;
+        save_passkeys?: boolean;
         local_network?: {
           blocked: boolean;
           allowed_ports: string;
@@ -9370,16 +10172,44 @@ export class TabGeckoClient {
           server: string;
         };
       };
-      net?: Record<string, unknown>;
+      net?: {
+        webrtc_mode?: unknown;
+        loopback_protection?: unknown;
+      };
       start_mode?: "new_tab" | "last_tabs" | "urls" | "last_and_urls";
       start_urls?: string[];
       open_account_pages?: boolean;
       homepage?: string | null;
       launch_args?: string[];
       extension_set_id?: string | null;
-      storage_options?: Record<string, boolean>;
-      clear_on_close?: Record<string, boolean>;
+      storage_options?: {
+        cookies?: boolean;
+        local_storage?: boolean;
+        indexed_db?: boolean;
+        service_workers?: boolean;
+        history?: boolean;
+        passwords?: boolean;
+        bookmarks?: boolean;
+        extensions?: boolean;
+        extension_data?: boolean;
+        cache?: boolean;
+        [key: string]: boolean | undefined;
+      };
+      clear_on_close?: {
+        cookies?: boolean;
+        local_storage?: boolean;
+        indexed_db?: boolean;
+        service_workers?: boolean;
+        history?: boolean;
+        passwords?: boolean;
+        bookmarks?: boolean;
+        extensions?: boolean;
+        extension_data?: boolean;
+        cache?: boolean;
+        [key: string]: boolean | undefined;
+      };
       cache_dir_override?: string | null;
+      camera_video?: string | null;
       fingerprint_seeds?: {
         identity: number;
         canvas: number;
@@ -9473,6 +10303,7 @@ export class TabGeckoClient {
         block_extension_pages?: boolean;
         block_translation?: boolean;
         block_devtools?: boolean;
+        save_passkeys?: boolean;
         local_network?: {
           blocked: boolean;
           allowed_ports: string;
@@ -9497,6 +10328,7 @@ export class TabGeckoClient {
       storage_options: Record<string, boolean>;
       clear_on_close: Record<string, boolean>;
       cache_dir_override: null | string;
+      camera_video: null | string;
       source: null | string;
       imported_from: null | string;
       runtime_state: string;
@@ -9572,7 +10404,37 @@ export class TabGeckoClient {
         os?: "windows" | "macos" | "linux" | "android" | "ios";
         os_version?: string | null;
         user_agent?: string | null;
-        fingerprint_overrides?: Record<string, unknown>;
+        fingerprint_overrides?: {
+          hardware_concurrency?: unknown;
+          device_memory?: unknown;
+          screen?: unknown;
+          fonts?: unknown;
+          webgl?: unknown;
+          webgl_config?: unknown;
+          webgpu?: unknown;
+          canvas?: unknown;
+          webgl_image?: unknown;
+          audio?: unknown;
+          client_rects?: unknown;
+          media_devices?: unknown;
+          media_devices_num?: unknown;
+          speech_switch?: unknown;
+          battery?: unknown;
+          gpu?: unknown;
+          languages_auto?: unknown;
+          languages?: unknown;
+          timezone_auto?: unknown;
+          timezone?: unknown;
+          location?: unknown;
+          location_switch?: unknown;
+          latitude?: unknown;
+          longitude?: unknown;
+          accuracy?: unknown;
+          do_not_track?: unknown;
+          device_name_switch?: unknown;
+          device_name?: unknown;
+          mac_address_config?: unknown;
+        };
         proxy?: {
           ssh_private_key?: string | null;
           ssh_key_passphrase?: string | null;
@@ -9597,6 +10459,7 @@ export class TabGeckoClient {
           block_extension_pages?: boolean;
           block_translation?: boolean;
           block_devtools?: boolean;
+          save_passkeys?: boolean;
           local_network?: {
             blocked: boolean;
             allowed_ports: string;
@@ -9611,16 +10474,44 @@ export class TabGeckoClient {
             server: string;
           };
         };
-        net?: Record<string, unknown>;
+        net?: {
+          webrtc_mode?: unknown;
+          loopback_protection?: unknown;
+        };
         start_mode?: "new_tab" | "last_tabs" | "urls" | "last_and_urls";
         start_urls?: string[];
         open_account_pages?: boolean;
         homepage?: string | null;
         launch_args?: string[];
         extension_set_id?: string | null;
-        storage_options?: Record<string, boolean>;
-        clear_on_close?: Record<string, boolean>;
+        storage_options?: {
+          cookies?: boolean;
+          local_storage?: boolean;
+          indexed_db?: boolean;
+          service_workers?: boolean;
+          history?: boolean;
+          passwords?: boolean;
+          bookmarks?: boolean;
+          extensions?: boolean;
+          extension_data?: boolean;
+          cache?: boolean;
+          [key: string]: boolean | undefined;
+        };
+        clear_on_close?: {
+          cookies?: boolean;
+          local_storage?: boolean;
+          indexed_db?: boolean;
+          service_workers?: boolean;
+          history?: boolean;
+          passwords?: boolean;
+          bookmarks?: boolean;
+          extensions?: boolean;
+          extension_data?: boolean;
+          cache?: boolean;
+          [key: string]: boolean | undefined;
+        };
         cache_dir_override?: string | null;
+        camera_video?: string | null;
         fingerprint_seeds?: {
           identity: number;
           canvas: number;
@@ -9682,7 +10573,37 @@ export class TabGeckoClient {
         os?: "windows" | "macos" | "linux" | "android" | "ios";
         os_version?: string | null;
         user_agent?: string | null;
-        fingerprint_overrides?: Record<string, unknown>;
+        fingerprint_overrides?: {
+          hardware_concurrency?: unknown;
+          device_memory?: unknown;
+          screen?: unknown;
+          fonts?: unknown;
+          webgl?: unknown;
+          webgl_config?: unknown;
+          webgpu?: unknown;
+          canvas?: unknown;
+          webgl_image?: unknown;
+          audio?: unknown;
+          client_rects?: unknown;
+          media_devices?: unknown;
+          media_devices_num?: unknown;
+          speech_switch?: unknown;
+          battery?: unknown;
+          gpu?: unknown;
+          languages_auto?: unknown;
+          languages?: unknown;
+          timezone_auto?: unknown;
+          timezone?: unknown;
+          location?: unknown;
+          location_switch?: unknown;
+          latitude?: unknown;
+          longitude?: unknown;
+          accuracy?: unknown;
+          do_not_track?: unknown;
+          device_name_switch?: unknown;
+          device_name?: unknown;
+          mac_address_config?: unknown;
+        };
         proxy?: {
           ssh_private_key?: string | null;
           ssh_key_passphrase?: string | null;
@@ -9707,6 +10628,7 @@ export class TabGeckoClient {
           block_extension_pages?: boolean;
           block_translation?: boolean;
           block_devtools?: boolean;
+          save_passkeys?: boolean;
           local_network?: {
             blocked: boolean;
             allowed_ports: string;
@@ -9721,16 +10643,44 @@ export class TabGeckoClient {
             server: string;
           };
         };
-        net?: Record<string, unknown>;
+        net?: {
+          webrtc_mode?: unknown;
+          loopback_protection?: unknown;
+        };
         start_mode?: "new_tab" | "last_tabs" | "urls" | "last_and_urls";
         start_urls?: string[];
         open_account_pages?: boolean;
         homepage?: string | null;
         launch_args?: string[];
         extension_set_id?: string | null;
-        storage_options?: Record<string, boolean>;
-        clear_on_close?: Record<string, boolean>;
+        storage_options?: {
+          cookies?: boolean;
+          local_storage?: boolean;
+          indexed_db?: boolean;
+          service_workers?: boolean;
+          history?: boolean;
+          passwords?: boolean;
+          bookmarks?: boolean;
+          extensions?: boolean;
+          extension_data?: boolean;
+          cache?: boolean;
+          [key: string]: boolean | undefined;
+        };
+        clear_on_close?: {
+          cookies?: boolean;
+          local_storage?: boolean;
+          indexed_db?: boolean;
+          service_workers?: boolean;
+          history?: boolean;
+          passwords?: boolean;
+          bookmarks?: boolean;
+          extensions?: boolean;
+          extension_data?: boolean;
+          cache?: boolean;
+          [key: string]: boolean | undefined;
+        };
         cache_dir_override?: string | null;
+        camera_video?: string | null;
         accounts?: ({
           platform_url: string;
           username?: string | null;
@@ -10101,6 +11051,7 @@ export class TabGeckoClient {
         block_extension_pages?: boolean;
         block_translation?: boolean;
         block_devtools?: boolean;
+        save_passkeys?: boolean;
         local_network?: {
           blocked: boolean;
           allowed_ports: string;
@@ -10125,6 +11076,7 @@ export class TabGeckoClient {
       storage_options: Record<string, boolean>;
       clear_on_close: Record<string, boolean>;
       cache_dir_override: null | string;
+      camera_video: null | string;
       source: null | string;
       imported_from: null | string;
       runtime_state: string;
@@ -10454,7 +11406,37 @@ export class TabGeckoClient {
         os?: "windows" | "macos" | "linux" | "android" | "ios";
         os_version?: string | null;
         user_agent?: string | null;
-        fingerprint_overrides?: Record<string, unknown>;
+        fingerprint_overrides?: {
+          hardware_concurrency?: unknown;
+          device_memory?: unknown;
+          screen?: unknown;
+          fonts?: unknown;
+          webgl?: unknown;
+          webgl_config?: unknown;
+          webgpu?: unknown;
+          canvas?: unknown;
+          webgl_image?: unknown;
+          audio?: unknown;
+          client_rects?: unknown;
+          media_devices?: unknown;
+          media_devices_num?: unknown;
+          speech_switch?: unknown;
+          battery?: unknown;
+          gpu?: unknown;
+          languages_auto?: unknown;
+          languages?: unknown;
+          timezone_auto?: unknown;
+          timezone?: unknown;
+          location?: unknown;
+          location_switch?: unknown;
+          latitude?: unknown;
+          longitude?: unknown;
+          accuracy?: unknown;
+          do_not_track?: unknown;
+          device_name_switch?: unknown;
+          device_name?: unknown;
+          mac_address_config?: unknown;
+        };
         proxy?: {
           ssh_private_key?: string | null;
           ssh_key_passphrase?: string | null;
@@ -10479,6 +11461,7 @@ export class TabGeckoClient {
           block_extension_pages?: boolean;
           block_translation?: boolean;
           block_devtools?: boolean;
+          save_passkeys?: boolean;
           local_network?: {
             blocked: boolean;
             allowed_ports: string;
@@ -10493,16 +11476,44 @@ export class TabGeckoClient {
             server: string;
           };
         };
-        net?: Record<string, unknown>;
+        net?: {
+          webrtc_mode?: unknown;
+          loopback_protection?: unknown;
+        };
         start_mode?: "new_tab" | "last_tabs" | "urls" | "last_and_urls";
         start_urls?: string[];
         open_account_pages?: boolean;
         homepage?: string | null;
         launch_args?: string[];
         extension_set_id?: string | null;
-        storage_options?: Record<string, boolean>;
-        clear_on_close?: Record<string, boolean>;
+        storage_options?: {
+          cookies?: boolean;
+          local_storage?: boolean;
+          indexed_db?: boolean;
+          service_workers?: boolean;
+          history?: boolean;
+          passwords?: boolean;
+          bookmarks?: boolean;
+          extensions?: boolean;
+          extension_data?: boolean;
+          cache?: boolean;
+          [key: string]: boolean | undefined;
+        };
+        clear_on_close?: {
+          cookies?: boolean;
+          local_storage?: boolean;
+          indexed_db?: boolean;
+          service_workers?: boolean;
+          history?: boolean;
+          passwords?: boolean;
+          bookmarks?: boolean;
+          extensions?: boolean;
+          extension_data?: boolean;
+          cache?: boolean;
+          [key: string]: boolean | undefined;
+        };
         cache_dir_override?: string | null;
+        camera_video?: string | null;
         fingerprint_seeds?: {
           identity: number;
           canvas: number;
@@ -10543,6 +11554,39 @@ export class TabGeckoClient {
       failed: number;
     }> {
     return this.request('POST', `/api/v1/profiles/quick-create`, undefined, body);
+  }
+
+  /**
+   * Proxy-Datenverbrauch je Profil: heute, 7 Tage, 30 Tage
+   *
+   * `GET /api/v1/profiles/traffic`
+   */
+  getProfilesTraffic(query?: {
+      id?: string;
+      days?: number;
+    }): Promise<{
+      items: {
+        id: string;
+        today: {
+          up: number;
+          down: number;
+        };
+        week: {
+          up: number;
+          down: number;
+        };
+        month: {
+          up: number;
+          down: number;
+        };
+      }[];
+      days?: {
+        day: string;
+        up: number;
+        down: number;
+      }[];
+    }> {
+    return this.request('GET', `/api/v1/profiles/traffic`, query, undefined);
   }
 
   /**
@@ -10625,6 +11669,7 @@ export class TabGeckoClient {
         block_extension_pages?: boolean;
         block_translation?: boolean;
         block_devtools?: boolean;
+        save_passkeys?: boolean;
         local_network?: {
           blocked: boolean;
           allowed_ports: string;
@@ -10649,6 +11694,7 @@ export class TabGeckoClient {
       storage_options: Record<string, boolean>;
       clear_on_close: Record<string, boolean>;
       cache_dir_override: null | string;
+      camera_video: null | string;
       source: null | string;
       imported_from: null | string;
       runtime_state: string;
@@ -10731,7 +11777,37 @@ export class TabGeckoClient {
       os?: "windows" | "macos" | "linux" | "android" | "ios";
       os_version?: string | null;
       user_agent?: string | null;
-      fingerprint_overrides?: Record<string, unknown>;
+      fingerprint_overrides?: {
+        hardware_concurrency?: unknown;
+        device_memory?: unknown;
+        screen?: unknown;
+        fonts?: unknown;
+        webgl?: unknown;
+        webgl_config?: unknown;
+        webgpu?: unknown;
+        canvas?: unknown;
+        webgl_image?: unknown;
+        audio?: unknown;
+        client_rects?: unknown;
+        media_devices?: unknown;
+        media_devices_num?: unknown;
+        speech_switch?: unknown;
+        battery?: unknown;
+        gpu?: unknown;
+        languages_auto?: unknown;
+        languages?: unknown;
+        timezone_auto?: unknown;
+        timezone?: unknown;
+        location?: unknown;
+        location_switch?: unknown;
+        latitude?: unknown;
+        longitude?: unknown;
+        accuracy?: unknown;
+        do_not_track?: unknown;
+        device_name_switch?: unknown;
+        device_name?: unknown;
+        mac_address_config?: unknown;
+      };
       proxy?: {
         ssh_private_key?: string | null;
         ssh_key_passphrase?: string | null;
@@ -10756,6 +11832,7 @@ export class TabGeckoClient {
         block_extension_pages?: boolean;
         block_translation?: boolean;
         block_devtools?: boolean;
+        save_passkeys?: boolean;
         local_network?: {
           blocked: boolean;
           allowed_ports: string;
@@ -10770,16 +11847,44 @@ export class TabGeckoClient {
           server: string;
         };
       };
-      net?: Record<string, unknown>;
+      net?: {
+        webrtc_mode?: unknown;
+        loopback_protection?: unknown;
+      };
       start_mode?: "new_tab" | "last_tabs" | "urls" | "last_and_urls";
       start_urls?: string[];
       open_account_pages?: boolean;
       homepage?: string | null;
       launch_args?: string[];
       extension_set_id?: string | null;
-      storage_options?: Record<string, boolean>;
-      clear_on_close?: Record<string, boolean>;
+      storage_options?: {
+        cookies?: boolean;
+        local_storage?: boolean;
+        indexed_db?: boolean;
+        service_workers?: boolean;
+        history?: boolean;
+        passwords?: boolean;
+        bookmarks?: boolean;
+        extensions?: boolean;
+        extension_data?: boolean;
+        cache?: boolean;
+        [key: string]: boolean | undefined;
+      };
+      clear_on_close?: {
+        cookies?: boolean;
+        local_storage?: boolean;
+        indexed_db?: boolean;
+        service_workers?: boolean;
+        history?: boolean;
+        passwords?: boolean;
+        bookmarks?: boolean;
+        extensions?: boolean;
+        extension_data?: boolean;
+        cache?: boolean;
+        [key: string]: boolean | undefined;
+      };
       cache_dir_override?: string | null;
+      camera_video?: string | null;
       accounts?: ({
         platform_url: string;
         username?: string | null;
@@ -10875,6 +11980,7 @@ export class TabGeckoClient {
         block_extension_pages?: boolean;
         block_translation?: boolean;
         block_devtools?: boolean;
+        save_passkeys?: boolean;
         local_network?: {
           blocked: boolean;
           allowed_ports: string;
@@ -10899,6 +12005,7 @@ export class TabGeckoClient {
       storage_options: Record<string, boolean>;
       clear_on_close: Record<string, boolean>;
       cache_dir_override: null | string;
+      camera_video: null | string;
       source: null | string;
       imported_from: null | string;
       runtime_state: string;
@@ -11428,6 +12535,38 @@ export class TabGeckoClient {
   }
 
   /**
+   * Downloads eines Profils seit dem letzten Programmstart auflisten, neueste zuerst
+   *
+   * `GET /api/v1/profiles/{id}/downloads`
+   */
+  getProfilesIdDownloads(id: string): Promise<{
+      tracking: boolean;
+      items: ({
+        id: string;
+        profile_id: string;
+        url: string;
+        filename: string;
+        state: "in_progress" | "completed" | "canceled";
+        received_bytes: number | null;
+        total_bytes: number | null;
+        path: string | null;
+        started_at: number;
+        finished_at: number | null;
+      })[];
+    }> {
+    return this.request('GET', `/api/v1/profiles/${encodeURIComponent(String(id))}/downloads`, undefined, undefined);
+  }
+
+  /**
+   * Inhalt eines abgeschlossenen Downloads abrufen
+   *
+   * `GET /api/v1/profiles/{id}/downloads/{downloadId}/content`
+   */
+  getProfilesIdDownloadsDownloadidContent(id: string, downloadId: string): Promise<ArrayBuffer> {
+    return this.request('GET', `/api/v1/profiles/${encodeURIComponent(String(id))}/downloads/${encodeURIComponent(String(downloadId))}/content`, undefined, undefined, true);
+  }
+
+  /**
    * Zustand der Verschlüsselung ruhender Profildaten
    *
    * `GET /api/v1/profiles/{id}/encryption`
@@ -11602,7 +12741,37 @@ export class TabGeckoClient {
    * `POST /api/v1/profiles/{id}/fingerprint/preview`
    */
   postProfilesIdFingerprintPreview(id: string, body: {
-      fingerprint_overrides: Record<string, unknown>;
+      fingerprint_overrides: {
+        hardware_concurrency?: unknown;
+        device_memory?: unknown;
+        screen?: unknown;
+        fonts?: unknown;
+        webgl?: unknown;
+        webgl_config?: unknown;
+        webgpu?: unknown;
+        canvas?: unknown;
+        webgl_image?: unknown;
+        audio?: unknown;
+        client_rects?: unknown;
+        media_devices?: unknown;
+        media_devices_num?: unknown;
+        speech_switch?: unknown;
+        battery?: unknown;
+        gpu?: unknown;
+        languages_auto?: unknown;
+        languages?: unknown;
+        timezone_auto?: unknown;
+        timezone?: unknown;
+        location?: unknown;
+        location_switch?: unknown;
+        latitude?: unknown;
+        longitude?: unknown;
+        accuracy?: unknown;
+        do_not_track?: unknown;
+        device_name_switch?: unknown;
+        device_name?: unknown;
+        mac_address_config?: unknown;
+      };
     }): Promise<{
       fingerprint: {
         reference: number;
@@ -11774,6 +12943,58 @@ export class TabGeckoClient {
   }
 
   /**
+   * Gültige Live-Links eines Profils auflisten
+   *
+   * `GET /api/v1/profiles/{id}/live-links`
+   */
+  getProfilesIdLiveLinks(id: string): Promise<{
+      items: {
+        id: string;
+        control: boolean;
+        remote: boolean;
+        viewers: number;
+        created_at: number;
+        expires_at: number;
+      }[];
+    }> {
+    return this.request('GET', `/api/v1/profiles/${encodeURIComponent(String(id))}/live-links`, undefined, undefined);
+  }
+
+  /**
+   * Ablaufenden Link zur Live-Ansicht eines Profils erstellen
+   *
+   * `POST /api/v1/profiles/{id}/live-links`
+   */
+  postProfilesIdLiveLinks(id: string, body: {
+      control?: boolean;
+      expires_in_seconds?: number;
+      remote?: boolean;
+    }): Promise<{
+      id: string;
+      control: boolean;
+      remote: boolean;
+      viewers: number;
+      created_at: number;
+      expires_at: number;
+      url: string;
+      remote_url: string | null;
+    }> {
+    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/live-links`, undefined, body);
+  }
+
+  /**
+   * Live-Link sofort beenden
+   *
+   * `DELETE /api/v1/profiles/{id}/live-links/{linkId}`
+   */
+  deleteProfilesIdLiveLinksLinkid(id: string, linkId: string): Promise<{
+      id: string;
+      deleted: true;
+    }> {
+    return this.request('DELETE', `/api/v1/profiles/${encodeURIComponent(String(id))}/live-links/${encodeURIComponent(String(linkId))}`, undefined, undefined);
+  }
+
+  /**
    * Local-Storage-Einträge für eine explizite Origin setzen oder ersetzen
    *
    * `PUT /api/v1/profiles/{id}/local-storage`
@@ -11823,6 +13044,907 @@ export class TabGeckoClient {
   }
 
   /**
+   * Prüfen, ob ein Profil auf einer Webseite noch angemeldet ist
+   *
+   * `POST /api/v1/profiles/{id}/login-check`
+   */
+  postProfilesIdLoginCheck(id: string, body: {
+      url: string;
+      logged_in?: {
+        url_contains?: string;
+        text?: string;
+        selector?: string;
+      };
+      logged_out?: {
+        url_contains?: string;
+        text?: string;
+        selector?: string;
+      };
+      timeout_ms?: number;
+      start_if_needed?: boolean;
+    }): Promise<{
+      state: "logged_in" | "logged_out" | "unknown";
+      reason: string;
+      final_url: string;
+      title: string;
+      checked_at: number;
+    }> {
+    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/login-check`, undefined, body);
+  }
+
+  /**
+   * Tab in den Vordergrund holen
+   *
+   * `POST /api/v1/profiles/{id}/page/activate`
+   */
+  postProfilesIdPageActivate(id: string, body: {
+      target_id?: string;
+    }): Promise<{
+      target_id?: string;
+      activated?: boolean;
+    }> {
+    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/page/activate`, undefined, body);
+  }
+
+  /**
+   * Rückfrage an den Nutzer stellen und auf die Antwort warten
+   *
+   * `POST /api/v1/profiles/{id}/page/ask-user`
+   */
+  postProfilesIdPageAskUser(id: string, body: {
+      question?: string;
+      details?: string;
+      choices?: string[];
+      allow_text?: boolean;
+      request_id?: string;
+      timeout_ms?: number;
+    }): Promise<{
+      request_id: string;
+      status: "pending" | "answered" | "declined" | "expired";
+      answer: null | string;
+    }> {
+    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/page/ask-user`, undefined, body);
+  }
+
+  /**
+   * Mehrere Seitenaktionen nacheinander ausführen
+   *
+   * `POST /api/v1/profiles/{id}/page/batch`
+   */
+  postProfilesIdPageBatch(id: string, body: {
+      target_id?: string;
+      actions: ({
+        action: "navigate" | "click" | "click_at" | "type" | "fill_form" | "press" | "select" | "hover" | "scroll" | "wait" | "snapshot" | "markdown" | "text" | "screenshot" | "evaluate";
+        target_id?: string;
+        url?: string;
+        selector?: string;
+        ref?: string;
+        x?: number;
+        y?: number;
+        button?: "left" | "right" | "middle";
+        click_count?: number;
+        modifiers?: ("Alt" | "Control" | "Meta" | "Shift")[];
+        text?: string | string[];
+        clear?: boolean;
+        fields?: ({
+          selector?: string;
+          ref?: string;
+          value: string | boolean | string[];
+          clear?: boolean;
+        })[];
+        key?: string;
+        values?: string[];
+        frames?: string[];
+        state?: "visible" | "hidden" | "attached" | "detached";
+        duration_ms?: number;
+        timeout_ms?: number;
+        interactive_only?: boolean;
+        max_elements?: number;
+        max_chars?: number;
+        main_only?: boolean;
+        include_links?: boolean;
+        format?: "text" | "markdown" | "png" | "jpeg";
+        full_page?: boolean;
+        quality?: number;
+        expression?: string;
+        wrap_untrusted?: boolean;
+        humanized?: boolean;
+        save_to_workspace?: boolean | string;
+        file_path?: string;
+      })[];
+      stop_on_error?: boolean;
+      wrap_untrusted?: boolean;
+      humanized?: boolean;
+      timeout_ms?: number;
+    }): Promise<{
+      target_id: string;
+      ok: boolean;
+      completed_steps: number;
+      failed_steps: number;
+      total_steps: number;
+      stopped_early?: boolean;
+      timed_out?: boolean;
+      duration_ms?: number;
+      manual_review_required?: boolean;
+      results: Record<string, unknown>[];
+    }> {
+    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/page/batch`, undefined, body);
+  }
+
+  /**
+   * Element im Tab anklicken
+   *
+   * `POST /api/v1/profiles/{id}/page/click`
+   */
+  postProfilesIdPageClick(id: string, body: {
+      target_id?: string;
+      selector?: string;
+      ref?: string;
+      humanized?: boolean;
+    }): Promise<{
+      target_id?: string;
+      clicked?: string | boolean;
+      selector?: string;
+      ref?: string;
+      humanized?: boolean;
+    }> {
+    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/page/click`, undefined, body);
+  }
+
+  /**
+   * Koordinaten im Tab anklicken
+   *
+   * `POST /api/v1/profiles/{id}/page/click-at`
+   */
+  postProfilesIdPageClickAt(id: string, body: {
+      target_id?: string;
+      x: number;
+      y: number;
+      button?: "left" | "right" | "middle";
+      click_count?: number;
+      modifiers?: ("Alt" | "Control" | "Meta" | "Shift")[];
+      humanized?: boolean;
+    }): Promise<{
+      target_id: string;
+      x: number;
+      y: number;
+      button: "left" | "right" | "middle";
+      click_count: number;
+      modifiers?: string[];
+      humanized?: boolean;
+    }> {
+    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/page/click-at`, undefined, body);
+  }
+
+  /**
+   * Tab schließen
+   *
+   * `POST /api/v1/profiles/{id}/page/close`
+   */
+  postProfilesIdPageClose(id: string, body: {
+      target_id: string;
+    }): Promise<{
+      target_id: string;
+      closed: boolean;
+    }> {
+    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/page/close`, undefined, body);
+  }
+
+  /**
+   * Konsolenmeldungen des Tabs lesen
+   *
+   * `POST /api/v1/profiles/{id}/page/console-messages`
+   */
+  postProfilesIdPageConsoleMessages(id: string, body: {
+      target_id?: string;
+      level?: "all" | "log" | "info" | "warn" | "error" | "debug";
+      limit?: number;
+      clear?: boolean;
+    }): Promise<{
+      profile_id: string;
+      target_id: string;
+      collector_installed?: boolean;
+      count: number;
+      total?: number;
+      total_buffered?: number;
+      messages: Record<string, unknown>[];
+    }> {
+    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/page/console-messages`, undefined, body);
+  }
+
+  /**
+   * Element im Tab doppelt anklicken
+   *
+   * `POST /api/v1/profiles/{id}/page/double-click`
+   */
+  postProfilesIdPageDoubleClick(id: string, body: {
+      target_id?: string;
+      frames?: string[];
+      selector?: string;
+      ref?: string;
+    }): Promise<{
+      target_id?: string;
+      clicked?: boolean;
+      selector?: string;
+      ref?: string;
+    }> {
+    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/page/double-click`, undefined, body);
+  }
+
+  /**
+   * Element auf ein anderes Element ziehen
+   *
+   * `POST /api/v1/profiles/{id}/page/drag`
+   */
+  postProfilesIdPageDrag(id: string, body: {
+      target_id?: string;
+      frames?: string[];
+      selector: string;
+      target_selector: string;
+      duration_ms?: number;
+    }): Promise<{
+      target_id?: string;
+      dragged?: boolean;
+    }> {
+    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/page/drag`, undefined, body);
+  }
+
+  /**
+   * JavaScript-Ausdruck im Tab auswerten
+   *
+   * `POST /api/v1/profiles/{id}/page/evaluate`
+   */
+  postProfilesIdPageEvaluate(id: string, body: {
+      target_id?: string;
+      expression: string;
+    }): Promise<{
+      value?: unknown;
+      undefined?: boolean;
+    }> {
+    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/page/evaluate`, undefined, body);
+  }
+
+  /**
+   * Daten eines Tabs nach Feldern und CSS-Selektoren auslesen
+   *
+   * `POST /api/v1/profiles/{id}/page/extract`
+   */
+  postProfilesIdPageExtract(id: string, body: {
+      target_id?: string;
+      fields?: Record<string, string | {
+          selector?: string;
+          attribute?: string;
+          type?: "text" | "number" | "integer" | "boolean" | "url" | "html" | "date";
+          multiple?: boolean;
+          pattern?: string;
+          required?: boolean;
+          fields?: Record<string, unknown>;
+        }>;
+      root?: string;
+      multiple?: boolean;
+      limit?: number;
+      include?: ("json_ld" | "meta" | "tables")[];
+    }): Promise<{
+      url: string;
+      title: string;
+      count: number;
+      data: unknown;
+      missing: string[];
+      json_ld?: unknown[];
+      meta?: Record<string, unknown>;
+      tables?: unknown[];
+    }> {
+    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/page/extract`, undefined, body);
+  }
+
+  /**
+   * Mehrere Formularfelder ausfüllen
+   *
+   * `POST /api/v1/profiles/{id}/page/fill-form`
+   */
+  postProfilesIdPageFillForm(id: string, body: {
+      target_id?: string;
+      fields: ({
+        selector?: string;
+        ref?: string;
+        value: string | boolean | string[];
+        clear?: boolean;
+      })[];
+    }): Promise<{
+      target_id: string;
+      filled: number;
+      results: Record<string, unknown>[];
+    }> {
+    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/page/fill-form`, undefined, body);
+  }
+
+  /**
+   * Text oder Elemente im Tab finden
+   *
+   * `POST /api/v1/profiles/{id}/page/find`
+   */
+  postProfilesIdPageFind(id: string, body: {
+      target_id?: string;
+      text?: string;
+      role?: string;
+      label?: string;
+      placeholder?: string;
+      selector?: string;
+      limit?: number;
+    }): Promise<{
+      target_id: string;
+      count?: number;
+      matches: Record<string, unknown>[];
+    }> {
+    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/page/find`, undefined, body);
+  }
+
+  /**
+   * JavaScript-Dialog annehmen oder abbrechen
+   *
+   * `POST /api/v1/profiles/{id}/page/handle-dialog`
+   */
+  postProfilesIdPageHandleDialog(id: string, body: {
+      target_id?: string;
+      accept: boolean;
+      prompt_text?: string;
+    }): Promise<{
+      target_id?: string;
+      handled?: boolean;
+      accepted?: boolean;
+    }> {
+    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/page/handle-dialog`, undefined, body);
+  }
+
+  /**
+   * Im Tab vor, zurück oder neu laden
+   *
+   * `POST /api/v1/profiles/{id}/page/history`
+   */
+  postProfilesIdPageHistory(id: string, body: {
+      target_id?: string;
+      direction: "back" | "forward" | "reload";
+    }): Promise<{
+      target_id?: string;
+      direction?: string;
+      url?: string;
+      title?: string;
+    }> {
+    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/page/history`, undefined, body);
+  }
+
+  /**
+   * Maus über ein Element bewegen
+   *
+   * `POST /api/v1/profiles/{id}/page/hover`
+   */
+  postProfilesIdPageHover(id: string, body: {
+      target_id?: string;
+      frames?: string[];
+      selector?: string;
+      ref?: string;
+    }): Promise<{
+      target_id?: string;
+      hovered?: boolean;
+      selector?: string;
+      ref?: string;
+    }> {
+    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/page/hover`, undefined, body);
+  }
+
+  /**
+   * HTML des Tabs oder eines Elements lesen
+   *
+   * `POST /api/v1/profiles/{id}/page/html`
+   */
+  postProfilesIdPageHtml(id: string, body: {
+      target_id?: string;
+      selector?: string;
+      max_chars?: number;
+      wrap_untrusted?: boolean;
+    }): Promise<{
+      target_id: string;
+      selector?: string;
+      html: string;
+      truncated: boolean;
+      untrusted_wrapped?: boolean;
+    }> {
+    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/page/html`, undefined, body);
+  }
+
+  /**
+   * Element in einem Frame anklicken
+   *
+   * `POST /api/v1/profiles/{id}/page/iframe-click`
+   */
+  postProfilesIdPageIframeClick(id: string, body: {
+      target_id?: string;
+      frames?: string[];
+      iframe_selector: string;
+      selector: string;
+    }): Promise<{
+      target_id?: string;
+      clicked?: boolean;
+    }> {
+    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/page/iframe-click`, undefined, body);
+  }
+
+  /**
+   * Offene Tabs auflisten
+   *
+   * `POST /api/v1/profiles/{id}/page/list`
+   */
+  postProfilesIdPageList(id: string, body: Record<string, never>): Promise<{
+      tabs: {
+        target_id: string;
+        id?: string;
+        type?: string;
+        title?: string;
+        url: string;
+      }[];
+    }> {
+    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/page/list`, undefined, body);
+  }
+
+  /**
+   * Gespeicherten Login im Tab ausfüllen und absenden
+   *
+   * `POST /api/v1/profiles/{id}/page/login`
+   */
+  postProfilesIdPageLogin(id: string, body: {
+      target_id?: string;
+      account_id?: string;
+      submit?: boolean;
+      timeout_ms?: number;
+    }): Promise<{
+      target_id: string;
+      origin?: string;
+      account_id: string;
+      account_name?: string;
+      username?: null | string;
+      steps: ("username" | "password")[];
+      submitted: boolean;
+      password_field_visible: boolean;
+      totp_available: boolean;
+    }> {
+    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/page/login`, undefined, body);
+  }
+
+  /**
+   * Passende gespeicherte Logins für den Tab auflisten
+   *
+   * `POST /api/v1/profiles/{id}/page/login-accounts`
+   */
+  postProfilesIdPageLoginAccounts(id: string, body: {
+      target_id?: string;
+    }): Promise<{
+      target_id: string;
+      origin: string;
+      accounts: ({
+        id: string;
+        source: "profile" | "group";
+        group_id?: null | string;
+        name: string;
+        platform_url: string;
+        username?: null | string;
+        password_set: boolean;
+        totp_set: boolean;
+      })[];
+    }> {
+    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/page/login-accounts`, undefined, body);
+  }
+
+  /**
+   * Profil sichtbar zur manuellen Prüfung öffnen
+   *
+   * `POST /api/v1/profiles/{id}/page/manual-review`
+   */
+  postProfilesIdPageManualReview(id: string, body: {
+      target_id?: string;
+      url?: string;
+    }): Promise<{
+      profile_id: string;
+      paused?: boolean;
+      target_id?: null | string;
+      url?: null | string;
+    }> {
+    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/page/manual-review`, undefined, body);
+  }
+
+  /**
+   * Tab-Inhalt als Markdown lesen
+   *
+   * `POST /api/v1/profiles/{id}/page/markdown`
+   */
+  postProfilesIdPageMarkdown(id: string, body: {
+      target_id?: string;
+      selector?: string;
+      main_only?: boolean;
+      include_links?: boolean;
+      max_chars?: number;
+      wrap_untrusted?: boolean;
+      save_to_workspace?: boolean | string;
+      file_path?: string;
+    }): Promise<unknown> {
+    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/page/markdown`, undefined, body);
+  }
+
+  /**
+   * Tab zu einer Adresse navigieren und auf das Laden warten
+   *
+   * `POST /api/v1/profiles/{id}/page/navigate`
+   */
+  postProfilesIdPageNavigate(id: string, body: {
+      target_id?: string;
+      url: string;
+      timeout_ms?: number;
+    }): Promise<{
+      url: string;
+      title: string;
+      status?: number;
+    }> {
+    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/page/navigate`, undefined, body);
+  }
+
+  /**
+   * Netzwerkverkehr des Tabs als HAR-Datei aufzeichnen
+   *
+   * `POST /api/v1/profiles/{id}/page/network-record`
+   */
+  postProfilesIdPageNetworkRecord(id: string, body: {
+      target_id?: string;
+      action: "start" | "status" | "stop";
+      url_contains?: string;
+      include_bodies?: boolean;
+      include_secrets?: boolean;
+      max_entries?: number;
+      save_to_workspace?: string;
+    }): Promise<{
+      recordings?: Record<string, unknown>[];
+      target_id?: string;
+      recording?: boolean;
+      started_at?: number;
+      entries?: number;
+      dropped?: number;
+      include_bodies?: boolean;
+      hidden?: number;
+      bytes?: number;
+      saved_path?: string;
+      har?: Record<string, unknown>;
+    }> {
+    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/page/network-record`, undefined, body);
+  }
+
+  /**
+   * Netzwerkanfragen des Tabs auflisten
+   *
+   * `POST /api/v1/profiles/{id}/page/network-requests`
+   */
+  postProfilesIdPageNetworkRequests(id: string, body: {
+      target_id?: string;
+      url_filter?: string;
+      resource_type?: string;
+      limit?: number;
+      clear?: boolean;
+    }): Promise<{
+      profile_id: string;
+      target_id: string;
+      collector_installed?: boolean;
+      count: number;
+      total?: number;
+      total_buffered?: number;
+      requests: Record<string, unknown>[];
+    }> {
+    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/page/network-requests`, undefined, body);
+  }
+
+  /**
+   * Neuen Tab mit einer Adresse öffnen
+   *
+   * `POST /api/v1/profiles/{id}/page/open`
+   */
+  postProfilesIdPageOpen(id: string, body: {
+      url: string;
+    }): Promise<{
+      target_id: string;
+    }> {
+    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/page/open`, undefined, body);
+  }
+
+  /**
+   * Tab als PDF ausgeben
+   *
+   * `POST /api/v1/profiles/{id}/page/pdf`
+   */
+  postProfilesIdPagePdf(id: string, body: {
+      target_id?: string;
+      landscape?: boolean;
+      print_background?: boolean;
+      scale?: number;
+      paper_width_in?: number;
+      paper_height_in?: number;
+      page_ranges?: string;
+      save_to_workspace?: string;
+    }): Promise<unknown> {
+    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/page/pdf`, undefined, body);
+  }
+
+  /**
+   * Element im sichtbaren Browser vom Nutzer anklicken lassen
+   *
+   * `POST /api/v1/profiles/{id}/page/pick-element`
+   */
+  postProfilesIdPagePickElement(id: string, body: {
+      target_id?: string;
+      instruction?: string;
+      timeout_ms?: number;
+    }): Promise<{
+      target_id: string;
+      selector: string;
+      frames: string[];
+      tag: string;
+      text: string;
+      attributes?: Record<string, unknown>;
+      rect?: {
+        x?: number;
+        y?: number;
+        width?: number;
+        height?: number;
+      };
+    }> {
+    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/page/pick-element`, undefined, body);
+  }
+
+  /**
+   * Taste oder Tastenkombination drücken
+   *
+   * `POST /api/v1/profiles/{id}/page/press-key`
+   */
+  postProfilesIdPagePressKey(id: string, body: {
+      target_id?: string;
+      key: string;
+    }): Promise<{
+      target_id?: string;
+      key?: string;
+      pressed?: string | boolean;
+    }> {
+    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/page/press-key`, undefined, body);
+  }
+
+  /**
+   * Fenstergröße des Tabs ändern
+   *
+   * `POST /api/v1/profiles/{id}/page/resize`
+   */
+  postProfilesIdPageResize(id: string, body: {
+      target_id?: string;
+      width: number;
+      height: number;
+    }): Promise<{
+      target_id: string;
+      width: number;
+      height: number;
+    }> {
+    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/page/resize`, undefined, body);
+  }
+
+  /**
+   * Seitenaktionen nach der manuellen Prüfung fortsetzen
+   *
+   * `POST /api/v1/profiles/{id}/page/resume`
+   */
+  postProfilesIdPageResume(id: string, body: {
+      headless?: boolean;
+    }): Promise<{
+      profile_id: string;
+      resumed?: boolean;
+      paused?: boolean;
+      target_id?: null | string;
+    }> {
+    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/page/resume`, undefined, body);
+  }
+
+  /**
+   * Status der manuellen Prüfung abfragen
+   *
+   * `POST /api/v1/profiles/{id}/page/review-status`
+   */
+  postProfilesIdPageReviewStatus(id: string, body: Record<string, never>): Promise<{
+      profile_id: string;
+      paused: boolean;
+      review?: unknown;
+    }> {
+    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/page/review-status`, undefined, body);
+  }
+
+  /**
+   * Bildschirmfoto von Tab, ganzer Seite oder Element aufnehmen
+   *
+   * `POST /api/v1/profiles/{id}/page/screenshot`
+   */
+  postProfilesIdPageScreenshot(id: string, body: {
+      target_id?: string;
+      frames?: string[];
+      full_page?: boolean;
+      selector?: string;
+      format?: "png" | "jpeg";
+      quality?: number;
+    }): Promise<{
+      mime_type?: string;
+      bytes?: number;
+      data?: string;
+      format?: string;
+    }> {
+    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/page/screenshot`, undefined, body);
+  }
+
+  /**
+   * Tab oder Element scrollen
+   *
+   * `POST /api/v1/profiles/{id}/page/scroll`
+   */
+  postProfilesIdPageScroll(id: string, body: {
+      target_id?: string;
+      selector?: string;
+      ref?: string;
+      x?: number;
+      y?: number;
+      humanized?: boolean;
+    }): Promise<{
+      x: number;
+      y: number;
+      humanized?: boolean;
+    }> {
+    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/page/scroll`, undefined, body);
+  }
+
+  /**
+   * Wert in einer Auswahlliste setzen
+   *
+   * `POST /api/v1/profiles/{id}/page/select`
+   */
+  postProfilesIdPageSelect(id: string, body: {
+      target_id?: string;
+      selector?: string;
+      ref?: string;
+      values: string[];
+    }): Promise<{
+      target_id?: string;
+      values?: string[];
+      selected?: string[];
+    }> {
+    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/page/select`, undefined, body);
+  }
+
+  /**
+   * Kompakten Seitenaufbau mit Elementkennungen lesen
+   *
+   * `POST /api/v1/profiles/{id}/page/snapshot`
+   */
+  postProfilesIdPageSnapshot(id: string, body: {
+      target_id?: string;
+      interactive_only?: boolean;
+      max_elements?: number;
+      max_chars?: number;
+      wrap_untrusted?: boolean;
+      save_to_workspace?: boolean | string;
+      file_path?: string;
+    }): Promise<unknown> {
+    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/page/snapshot`, undefined, body);
+  }
+
+  /**
+   * Sichtbaren Text eines Tabs lesen
+   *
+   * `POST /api/v1/profiles/{id}/page/text`
+   */
+  postProfilesIdPageText(id: string, body: {
+      target_id?: string;
+      format?: "text" | "markdown";
+      selector?: string;
+      main_only?: boolean;
+      include_links?: boolean;
+      max_chars?: number;
+      wrap_untrusted?: boolean;
+      save_to_workspace?: boolean | string;
+      file_path?: string;
+    }): Promise<unknown> {
+    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/page/text`, undefined, body);
+  }
+
+  /**
+   * Text in ein Feld tippen
+   *
+   * `POST /api/v1/profiles/{id}/page/type`
+   */
+  postProfilesIdPageType(id: string, body: {
+      target_id?: string;
+      text: string;
+      selector?: string;
+      ref?: string;
+      clear?: boolean;
+      humanized?: boolean;
+    }): Promise<{
+      target_id?: string;
+      typed?: number | boolean;
+      value?: string;
+      selector?: string;
+      ref?: string;
+      humanized?: boolean;
+    }> {
+    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/page/type`, undefined, body);
+  }
+
+  /**
+   * Hinterlegte Dateien in ein Dateifeld einsetzen
+   *
+   * `POST /api/v1/profiles/{id}/page/upload`
+   */
+  postProfilesIdPageUpload(id: string, body: {
+      target_id?: string;
+      frames?: string[];
+      selector: string;
+      uploads: {
+        id: string;
+        name: string;
+        size: number;
+        sha256: string;
+        last_modified?: number;
+      }[];
+    }): Promise<{
+      target_id?: string;
+      uploaded?: number;
+      files?: string[];
+    }> {
+    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/page/upload`, undefined, body);
+  }
+
+  /**
+   * Auf Element oder Text warten
+   *
+   * `POST /api/v1/profiles/{id}/page/wait-for`
+   */
+  postProfilesIdPageWaitFor(id: string, body: {
+      target_id?: string;
+      selector?: string;
+      text?: string[];
+      state?: "visible" | "hidden" | "attached" | "detached";
+      timeout_ms?: number;
+    }): Promise<{
+      matched?: boolean;
+      selector?: string;
+      text?: string;
+      elapsed_ms?: number;
+    }> {
+    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/page/wait-for`, undefined, body);
+  }
+
+  /**
+   * Auf das Ende eines Downloads warten
+   *
+   * `POST /api/v1/profiles/{id}/page/wait-for-download`
+   */
+  postProfilesIdPageWaitForDownload(id: string, body: {
+      download_id?: string;
+      timeout_ms?: number;
+      save_to_workspace?: string;
+    }): Promise<{
+      id: string;
+      profile_id: string;
+      url?: string;
+      filename: string;
+      state: "in_progress" | "completed" | "canceled";
+      received_bytes?: null | number;
+      total_bytes?: null | number;
+      path?: null | string;
+      started_at?: number;
+      finished_at?: null | number;
+      saved_path?: string;
+    }> {
+    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/page/wait-for-download`, undefined, body);
+  }
+
+  /**
    * Offene Tabs (target_id, type, title, url) eines laufenden Profils abrufen
    *
    * `GET /api/v1/profiles/{id}/pages`
@@ -11837,6 +13959,33 @@ export class TabGeckoClient {
       }[];
     }> {
     return this.request('GET', `/api/v1/profiles/${encodeURIComponent(String(id))}/pages`, undefined, undefined);
+  }
+
+  /**
+   * Im Profil gespeicherte Passkeys ohne privaten Schlüssel
+   *
+   * `GET /api/v1/profiles/{id}/passkeys`
+   */
+  getProfilesIdPasskeys(id: string): Promise<{
+      items: ({
+        id: string;
+        site: string;
+        user_name: string | null;
+        user_display_name: string | null;
+        created_at: number;
+        last_used_at: number | null;
+      })[];
+    }> {
+    return this.request('GET', `/api/v1/profiles/${encodeURIComponent(String(id))}/passkeys`, undefined, undefined);
+  }
+
+  /**
+   * Gespeicherten Passkey aus dem Profil löschen
+   *
+   * `DELETE /api/v1/profiles/{id}/passkeys/{passkeyId}`
+   */
+  deleteProfilesIdPasskeysPasskeyid(id: string, passkeyId: string): Promise<void> {
+    return this.request('DELETE', `/api/v1/profiles/${encodeURIComponent(String(id))}/passkeys/${encodeURIComponent(String(passkeyId))}`, undefined, undefined);
   }
 
   /**
@@ -11900,11 +14049,13 @@ export class TabGeckoClient {
       control_standby?: boolean;
       info_page_language?: "de" | "en";
       skip_proxy_check?: boolean;
+      allow_country_change?: boolean;
       proxy_check_timeout_ms?: number;
       stop_on_disconnect?: boolean;
       disconnect_grace_seconds?: number;
       enable_live_proxy_switch?: boolean;
       urls?: string[];
+      launch_args?: string[];
       force?: boolean;
     }): Promise<{
       profile_id: string;
@@ -11925,6 +14076,8 @@ export class TabGeckoClient {
       relay_port: null | number;
       exit_ip: null | string;
       proxy_country: null | string;
+      passkeys_unavailable?: true;
+      proxy_recovery?: "group" | "renewed";
       timezone: null | string;
       languages: string[];
       started_at: number;
@@ -11999,6 +14152,8 @@ export class TabGeckoClient {
         relay_port: null | number;
         exit_ip: null | string;
         proxy_country: null | string;
+        passkeys_unavailable?: true;
+        proxy_recovery?: "group" | "renewed";
         timezone: null | string;
         languages: string[];
         started_at: number;
@@ -12054,6 +14209,65 @@ export class TabGeckoClient {
       switched_at: number;
     }> {
     return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/runtime/proxy`, undefined, body);
+  }
+
+  /**
+   * Gespeicherten Proxy des Profils prüfen und ohne Browser-Neustart in der laufenden Sitzung übernehmen; bei Proxygruppen einen anderen Proxy der Gruppe
+   *
+   * `POST /api/v1/profiles/{id}/runtime/proxy/apply`
+   */
+  postProfilesIdRuntimeProxyApply(id: string, body: {
+      allow_country_change?: boolean;
+    }): Promise<{
+      profile_id: string;
+      proxy_id: null | string;
+      exit_ip: null | string;
+      proxy_country: null | string;
+      previous_country: null | string;
+      closed_connections: number;
+    }> {
+    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/runtime/proxy/apply`, undefined, body);
+  }
+
+  /**
+   * Text mit einzelnen Tastendrücken in das aktive Feld des geöffneten Profils eintippen
+   *
+   * `POST /api/v1/profiles/{id}/runtime/type`
+   */
+  postProfilesIdRuntimeType(id: string, body: {
+      text: string;
+      speed?: "slow" | "normal" | "fast";
+    }): Promise<{
+      typed: number;
+      duration_ms: number;
+    }> {
+    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/runtime/type`, undefined, body);
+  }
+
+  /**
+   * Laufendes Eintippen im geöffneten Profil abbrechen
+   *
+   * `DELETE /api/v1/profiles/{id}/runtime/type`
+   */
+  deleteProfilesIdRuntimeType(id: string): Promise<{
+      cancelled: boolean;
+    }> {
+    return this.request('DELETE', `/api/v1/profiles/${encodeURIComponent(String(id))}/runtime/type`, undefined, undefined);
+  }
+
+  /**
+   * Aktuellen 2FA-Code des zur Seite passenden Kontos in das Codefeld des geöffneten Profils eintippen
+   *
+   * `POST /api/v1/profiles/{id}/runtime/type-code`
+   */
+  postProfilesIdRuntimeTypeCode(id: string, body: {
+      account_id?: string;
+    }): Promise<{
+      account_id: string;
+      account: string;
+      typed: number;
+    }> {
+    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/runtime/type-code`, undefined, body);
   }
 
   /**
@@ -12184,11 +14398,13 @@ export class TabGeckoClient {
       control_standby?: boolean;
       info_page_language?: "de" | "en";
       skip_proxy_check?: boolean;
+      allow_country_change?: boolean;
       proxy_check_timeout_ms?: number;
       stop_on_disconnect?: boolean;
       disconnect_grace_seconds?: number;
       enable_live_proxy_switch?: boolean;
       urls?: string[];
+      launch_args?: string[];
     }): Promise<{
       profile_id: string;
       profile_no: number;
@@ -12208,6 +14424,8 @@ export class TabGeckoClient {
       relay_port: null | number;
       exit_ip: null | string;
       proxy_country: null | string;
+      passkeys_unavailable?: true;
+      proxy_recovery?: "group" | "renewed";
       timezone: null | string;
       languages: string[];
       started_at: number;
@@ -12331,6 +14549,39 @@ export class TabGeckoClient {
       local_storage_entries: number;
     }> {
     return this.request('PUT', `/api/v1/profiles/${encodeURIComponent(String(id))}/storage-state`, query, body);
+  }
+
+  /**
+   * Webadresse mit Browser, Proxy und Cookies des Profils abrufen, ohne sichtbaren Tab
+   *
+   * `POST /api/v1/profiles/{id}/web-request`
+   */
+  postProfilesIdWebRequest(id: string, body: {
+      url: string;
+      method?: "GET" | "HEAD" | "POST" | "PUT" | "PATCH" | "DELETE";
+      headers?: Record<string, string>;
+      body?: string;
+      body_base64?: string;
+      follow_redirects?: boolean;
+      max_bytes?: number;
+      timeout_ms?: number;
+      start_if_needed?: boolean;
+    }): Promise<{
+      url: string;
+      status: number;
+      status_text: string;
+      headers: Record<string, string>;
+      mime_type: string | null;
+      encoding: "utf8" | "base64";
+      body: string;
+      bytes: number;
+      truncated: boolean;
+      redirects: {
+        url: string;
+        status: number;
+      }[];
+    }> {
+    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/web-request`, undefined, body);
   }
 
   /**
@@ -12948,6 +15199,39 @@ export class TabGeckoClient {
   }
 
   /**
+   * Datenverbrauch je gespeichertem Proxy: heute, 7 Tage, 30 Tage
+   *
+   * `GET /api/v1/proxies/traffic`
+   */
+  getProxiesTraffic(query?: {
+      id?: string;
+      days?: number;
+    }): Promise<{
+      items: {
+        id: string;
+        today: {
+          up: number;
+          down: number;
+        };
+        week: {
+          up: number;
+          down: number;
+        };
+        month: {
+          up: number;
+          down: number;
+        };
+      }[];
+      days?: {
+        day: string;
+        up: number;
+        down: number;
+      }[];
+    }> {
+    return this.request('GET', `/api/v1/proxies/traffic`, query, undefined);
+  }
+
+  /**
    * Proxy abrufen
    *
    * `GET /api/v1/proxies/{id}`
@@ -13323,6 +15607,8 @@ export class TabGeckoClient {
         relay_port: null | number;
         exit_ip: null | string;
         proxy_country: null | string;
+        passkeys_unavailable?: true;
+        proxy_recovery?: "group" | "renewed";
         timezone: null | string;
         languages: string[];
         started_at: number;
@@ -13386,6 +15672,7 @@ export class TabGeckoClient {
       process_priority?: "normal" | "below_normal" | "idle";
       info_page_language?: "de" | "en";
       skip_proxy_check?: boolean;
+      allow_country_change?: boolean;
       proxy_check_timeout_ms?: number;
       enable_live_proxy_switch?: boolean;
       fast_stop?: boolean;
@@ -13400,6 +15687,8 @@ export class TabGeckoClient {
         error: {
           code: string;
           message: string;
+          expected_country?: string;
+          actual_country?: string;
         } | null;
         session: {
           profile_id: string;
@@ -13420,6 +15709,8 @@ export class TabGeckoClient {
           relay_port: null | number;
           exit_ip: null | string;
           proxy_country: null | string;
+          passkeys_unavailable?: true;
+          proxy_recovery?: "group" | "renewed";
           timezone: null | string;
           languages: string[];
           started_at: number;
@@ -13482,6 +15773,7 @@ export class TabGeckoClient {
       process_priority?: "normal" | "below_normal" | "idle";
       info_page_language?: "de" | "en";
       skip_proxy_check?: boolean;
+      allow_country_change?: boolean;
       proxy_check_timeout_ms?: number;
       enable_live_proxy_switch?: boolean;
       fast_stop?: boolean;
@@ -13496,6 +15788,8 @@ export class TabGeckoClient {
         error: {
           code: string;
           message: string;
+          expected_country?: string;
+          actual_country?: string;
         } | null;
         session: {
           profile_id: string;
@@ -13516,6 +15810,8 @@ export class TabGeckoClient {
           relay_port: null | number;
           exit_ip: null | string;
           proxy_country: null | string;
+          passkeys_unavailable?: true;
+          proxy_recovery?: "group" | "renewed";
           timezone: null | string;
           languages: string[];
           started_at: number;
@@ -13580,6 +15876,8 @@ export class TabGeckoClient {
         error: {
           code: string;
           message: string;
+          expected_country?: string;
+          actual_country?: string;
         } | null;
       })[];
     }> {
@@ -13630,7 +15928,37 @@ export class TabGeckoClient {
         os?: "windows" | "macos" | "linux" | "android" | "ios";
         os_version?: string | null;
         user_agent?: string | null;
-        fingerprint_overrides?: Record<string, unknown>;
+        fingerprint_overrides?: {
+          hardware_concurrency?: unknown;
+          device_memory?: unknown;
+          screen?: unknown;
+          fonts?: unknown;
+          webgl?: unknown;
+          webgl_config?: unknown;
+          webgpu?: unknown;
+          canvas?: unknown;
+          webgl_image?: unknown;
+          audio?: unknown;
+          client_rects?: unknown;
+          media_devices?: unknown;
+          media_devices_num?: unknown;
+          speech_switch?: unknown;
+          battery?: unknown;
+          gpu?: unknown;
+          languages_auto?: unknown;
+          languages?: unknown;
+          timezone_auto?: unknown;
+          timezone?: unknown;
+          location?: unknown;
+          location_switch?: unknown;
+          latitude?: unknown;
+          longitude?: unknown;
+          accuracy?: unknown;
+          do_not_track?: unknown;
+          device_name_switch?: unknown;
+          device_name?: unknown;
+          mac_address_config?: unknown;
+        };
         proxy?: {
           ssh_private_key?: string | null;
           ssh_key_passphrase?: string | null;
@@ -13655,6 +15983,7 @@ export class TabGeckoClient {
           block_extension_pages?: boolean;
           block_translation?: boolean;
           block_devtools?: boolean;
+          save_passkeys?: boolean;
           local_network?: {
             blocked: boolean;
             allowed_ports: string;
@@ -13669,15 +15998,42 @@ export class TabGeckoClient {
             server: string;
           };
         };
-        net?: Record<string, unknown>;
+        net?: {
+          webrtc_mode?: unknown;
+          loopback_protection?: unknown;
+        };
         start_mode?: "new_tab" | "last_tabs" | "urls" | "last_and_urls";
         start_urls?: string[];
         open_account_pages?: boolean;
         homepage?: string | null;
         launch_args?: string[];
         extension_set_id?: string | null;
-        storage_options?: Record<string, boolean>;
-        clear_on_close?: Record<string, boolean>;
+        storage_options?: {
+          cookies?: boolean;
+          local_storage?: boolean;
+          indexed_db?: boolean;
+          service_workers?: boolean;
+          history?: boolean;
+          passwords?: boolean;
+          bookmarks?: boolean;
+          extensions?: boolean;
+          extension_data?: boolean;
+          cache?: boolean;
+          [key: string]: boolean | undefined;
+        };
+        clear_on_close?: {
+          cookies?: boolean;
+          local_storage?: boolean;
+          indexed_db?: boolean;
+          service_workers?: boolean;
+          history?: boolean;
+          passwords?: boolean;
+          bookmarks?: boolean;
+          extensions?: boolean;
+          extension_data?: boolean;
+          cache?: boolean;
+          [key: string]: boolean | undefined;
+        };
         fingerprint_seeds?: {
           identity: number;
           canvas: number;
@@ -13725,6 +16081,8 @@ export class TabGeckoClient {
       relay_port: null | number;
       exit_ip: null | string;
       proxy_country: null | string;
+      passkeys_unavailable?: true;
+      proxy_recovery?: "group" | "renewed";
       timezone: null | string;
       languages: string[];
       started_at: number;
@@ -13870,6 +16228,7 @@ export class TabGeckoClient {
           block_extension_pages?: boolean;
           block_translation?: boolean;
           block_devtools?: boolean;
+          save_passkeys?: boolean;
           local_network?: {
             blocked: boolean;
             allowed_ports: string;
@@ -13894,6 +16253,7 @@ export class TabGeckoClient {
         storage_options: Record<string, boolean>;
         clear_on_close: Record<string, boolean>;
         cache_dir_override: null | string;
+        camera_video: null | string;
         source: null | string;
         imported_from: null | string;
         runtime_state: string;
@@ -13960,6 +16320,8 @@ export class TabGeckoClient {
         error: {
           code: string;
           message: string;
+          expected_country?: string;
+          actual_country?: string;
         } | null;
       })[];
     }> {
@@ -14121,6 +16483,9 @@ export class TabGeckoClient {
       max_parallel_starts: number;
       stop_timeout_ms: number;
       proxy_check_timeout_ms: number;
+      country_guard: "ask" | "block" | "off";
+      proxy_recovery: boolean;
+      typing_speed: "slow" | "normal" | "fast";
       max_running: number;
       load_guard: boolean;
       background_priority: boolean;
@@ -14142,6 +16507,9 @@ export class TabGeckoClient {
       max_parallel_starts?: number;
       stop_timeout_ms?: number;
       proxy_check_timeout_ms?: number;
+      country_guard?: "ask" | "block" | "off";
+      proxy_recovery?: boolean;
+      typing_speed?: "slow" | "normal" | "fast";
       max_running?: number;
       load_guard?: boolean;
       background_priority?: boolean;
@@ -14154,6 +16522,9 @@ export class TabGeckoClient {
       max_parallel_starts: number;
       stop_timeout_ms: number;
       proxy_check_timeout_ms: number;
+      country_guard: "ask" | "block" | "off";
+      proxy_recovery: boolean;
+      typing_speed: "slow" | "normal" | "fast";
       max_running: number;
       load_guard: boolean;
       background_priority: boolean;
@@ -17382,6 +19753,11 @@ export class TabGeckoClient {
         last_used_at: null | number;
         expires_at: null | number;
         revoked_at: null | number;
+        agent_policy: null | {
+          allowed_domains: null | string[];
+          blocked_domains: string[];
+          confirm: ("login" | "upload" | "script" | "sensitive_click" | "delete")[];
+        };
       })[];
     }> {
     return this.request('GET', `/api/v1/tokens`, undefined, undefined);
@@ -17396,9 +19772,14 @@ export class TabGeckoClient {
       name: string;
       kind?: "native" | "mcp" | "compat";
       scope_set?: "full" | "scripts" | "mcp";
-      scopes?: ("profiles:read" | "profiles:write" | "profiles:delete" | "runtime:control" | "proxies:read" | "proxies:write" | "secrets:read" | "secrets:totp" | "cookies:read" | "cookies:write" | "extensions:write" | "kernels:manage" | "trash:manage" | "rpa:run" | "rpa:write" | "sync:control" | "settings:write" | "audit:read" | "team:read" | "admin")[];
+      scopes?: ("profiles:read" | "profiles:write" | "profiles:delete" | "runtime:control" | "proxies:read" | "proxies:write" | "secrets:read" | "secrets:totp" | "accounts:fill" | "mail:read" | "cookies:read" | "cookies:write" | "extensions:write" | "kernels:manage" | "trash:manage" | "rpa:run" | "rpa:write" | "sync:control" | "settings:write" | "audit:read" | "team:read" | "admin")[];
       group_ids?: string[] | null;
       expires_at?: number | null;
+      agent_policy?: null | {
+        allowed_domains: null | string[];
+        blocked_domains: string[];
+        confirm: ("login" | "upload" | "script" | "sensitive_click" | "delete")[];
+      };
     }): Promise<{
       token: string;
       info: {
@@ -17412,6 +19793,11 @@ export class TabGeckoClient {
         last_used_at: null | number;
         expires_at: null | number;
         revoked_at: null | number;
+        agent_policy: null | {
+          allowed_domains: null | string[];
+          blocked_domains: string[];
+          confirm: ("login" | "upload" | "script" | "sensitive_click" | "delete")[];
+        };
       };
     }> {
     return this.request('POST', `/api/v1/tokens`, undefined, body);
@@ -17424,9 +19810,14 @@ export class TabGeckoClient {
    */
   patchTokensId(id: string, body: {
       name?: string;
-      scopes?: ("profiles:read" | "profiles:write" | "profiles:delete" | "runtime:control" | "proxies:read" | "proxies:write" | "secrets:read" | "secrets:totp" | "cookies:read" | "cookies:write" | "extensions:write" | "kernels:manage" | "trash:manage" | "rpa:run" | "rpa:write" | "sync:control" | "settings:write" | "audit:read" | "team:read" | "admin")[];
+      scopes?: ("profiles:read" | "profiles:write" | "profiles:delete" | "runtime:control" | "proxies:read" | "proxies:write" | "secrets:read" | "secrets:totp" | "accounts:fill" | "mail:read" | "cookies:read" | "cookies:write" | "extensions:write" | "kernels:manage" | "trash:manage" | "rpa:run" | "rpa:write" | "sync:control" | "settings:write" | "audit:read" | "team:read" | "admin")[];
       group_ids?: string[] | null;
       expires_at?: number | null;
+      agent_policy?: null | {
+        allowed_domains: null | string[];
+        blocked_domains: string[];
+        confirm: ("login" | "upload" | "script" | "sensitive_click" | "delete")[];
+      };
     }): Promise<{
       id: string;
       name: string;
@@ -17438,6 +19829,11 @@ export class TabGeckoClient {
       last_used_at: null | number;
       expires_at: null | number;
       revoked_at: null | number;
+      agent_policy: null | {
+        allowed_domains: null | string[];
+        blocked_domains: string[];
+        confirm: ("login" | "upload" | "script" | "sensitive_click" | "delete")[];
+      };
     }> {
     return this.request('PATCH', `/api/v1/tokens/${encodeURIComponent(String(id))}`, undefined, body);
   }
@@ -17458,6 +19854,11 @@ export class TabGeckoClient {
       last_used_at: null | number;
       expires_at: null | number;
       revoked_at: null | number;
+      agent_policy: null | {
+        allowed_domains: null | string[];
+        blocked_domains: string[];
+        confirm: ("login" | "upload" | "script" | "sensitive_click" | "delete")[];
+      };
     }> {
     return this.request('DELETE', `/api/v1/tokens/${encodeURIComponent(String(id))}`, undefined, undefined);
   }
@@ -17699,7 +20100,7 @@ export class TabGeckoClient {
   }
 
   /**
-   * Nach dem Zurücksetzen des Tresors noch fehlende Geheimnisse (Proxys, Konten, eigene Proxys)
+   * Nach dem Zurücksetzen des Tresors noch fehlende Geheimnisse (Proxys, Konten, eigene Proxys, Passkeys)
    *
    * `GET /api/v1/vault/missing`
    */
@@ -17726,6 +20127,12 @@ export class TabGeckoClient {
         id: string;
         no: number;
         name: string;
+      }[];
+      passkeys: {
+        id: string;
+        no: number;
+        name: string;
+        count: number;
       }[];
     }> {
     return this.request('GET', `/api/v1/vault/missing`, undefined, undefined);
@@ -17809,6 +20216,7 @@ export class TabGeckoClient {
       proxies: number;
       accounts: number;
       profiles: number;
+      passkeys: number;
     }> {
     return this.request('POST', `/api/v1/vault/reset`, undefined, body);
   }
@@ -17825,6 +20233,7 @@ export class TabGeckoClient {
       proxies: number;
       accounts: number;
       profiles: number;
+      passkeys: number;
     }> {
     return this.request('POST', `/api/v1/vault/restore-secrets`, undefined, body);
   }
@@ -17925,7 +20334,7 @@ export class TabGeckoClient {
         id: string;
         name: string;
         url: string;
-        events: ("rpa.run.completed" | "rpa.run.failed" | "cookie_robot.completed" | "cookie_robot.failed" | "batch.completed" | "batch.failed" | "profile.started" | "profile.stopped" | "import.competitor.completed" | "transfer.completed")[];
+        events: ("rpa.run.completed" | "rpa.run.failed" | "cookie_robot.completed" | "cookie_robot.failed" | "batch.completed" | "batch.failed" | "profile.started" | "profile.stopped" | "import.competitor.completed" | "transfer.completed" | "profile.crashed" | "profile.manual_review_required" | "profile.input_requested" | "download.completed" | "download.failed")[];
         enabled: boolean;
         secret_hint: string;
         created_at: number;
@@ -17943,13 +20352,13 @@ export class TabGeckoClient {
   postWebhooks(body: {
       name: string;
       url: string;
-      events: ("rpa.run.completed" | "rpa.run.failed" | "cookie_robot.completed" | "cookie_robot.failed" | "batch.completed" | "batch.failed" | "profile.started" | "profile.stopped" | "import.competitor.completed" | "transfer.completed")[];
+      events: ("rpa.run.completed" | "rpa.run.failed" | "cookie_robot.completed" | "cookie_robot.failed" | "batch.completed" | "batch.failed" | "profile.started" | "profile.stopped" | "import.competitor.completed" | "transfer.completed" | "profile.crashed" | "profile.manual_review_required" | "profile.input_requested" | "download.completed" | "download.failed")[];
       enabled?: boolean;
     }): Promise<{
       id: string;
       name: string;
       url: string;
-      events: ("rpa.run.completed" | "rpa.run.failed" | "cookie_robot.completed" | "cookie_robot.failed" | "batch.completed" | "batch.failed" | "profile.started" | "profile.stopped" | "import.competitor.completed" | "transfer.completed")[];
+      events: ("rpa.run.completed" | "rpa.run.failed" | "cookie_robot.completed" | "cookie_robot.failed" | "batch.completed" | "batch.failed" | "profile.started" | "profile.stopped" | "import.competitor.completed" | "transfer.completed" | "profile.crashed" | "profile.manual_review_required" | "profile.input_requested" | "download.completed" | "download.failed")[];
       enabled: boolean;
       secret_hint: string;
       created_at: number;
@@ -17967,14 +20376,14 @@ export class TabGeckoClient {
   putWebhooksId(id: string, body: {
       name?: string;
       url?: string;
-      events?: ("rpa.run.completed" | "rpa.run.failed" | "cookie_robot.completed" | "cookie_robot.failed" | "batch.completed" | "batch.failed" | "profile.started" | "profile.stopped" | "import.competitor.completed" | "transfer.completed")[];
+      events?: ("rpa.run.completed" | "rpa.run.failed" | "cookie_robot.completed" | "cookie_robot.failed" | "batch.completed" | "batch.failed" | "profile.started" | "profile.stopped" | "import.competitor.completed" | "transfer.completed" | "profile.crashed" | "profile.manual_review_required" | "profile.input_requested" | "download.completed" | "download.failed")[];
       enabled?: boolean;
       rotate_secret?: boolean;
     }): Promise<{
       id: string;
       name: string;
       url: string;
-      events: ("rpa.run.completed" | "rpa.run.failed" | "cookie_robot.completed" | "cookie_robot.failed" | "batch.completed" | "batch.failed" | "profile.started" | "profile.stopped" | "import.competitor.completed" | "transfer.completed")[];
+      events: ("rpa.run.completed" | "rpa.run.failed" | "cookie_robot.completed" | "cookie_robot.failed" | "batch.completed" | "batch.failed" | "profile.started" | "profile.stopped" | "import.competitor.completed" | "transfer.completed" | "profile.crashed" | "profile.manual_review_required" | "profile.input_requested" | "download.completed" | "download.failed")[];
       enabled: boolean;
       secret_hint: string;
       created_at: number;
