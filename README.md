@@ -175,7 +175,7 @@ TabGecko ships with built-in local drop-in compatibility APIs for AdsPower (defa
 
 - **Free**: 0€/month (no payment method required) - 10 profiles, 500 launches/day, 3 team members, 60 API/MCP requests/min.
 - **Premium**: 9.99€/month - 10,000 profiles, 50,000 launches/day, 25 team members, 1,800 API/MCP requests/min, RPA, Cloud Sync, Synchronizer.
-- **1 Month Premium Free**: Redeem gift code `TABGECKO10` under **Subscription** after creating a Free account at [tabgecko.com](https://tabgecko.com/go/github-sdk) (valid until December 31, 2026).
+- **1 Month Premium Free**: Redeem gift code `TABGECKO10` under **Subscription** after creating a Free account at [tabgecko.com](https://tabgecko.com/go/github-sdk) (valid until January 31, 2027).
 
 ## License
 
