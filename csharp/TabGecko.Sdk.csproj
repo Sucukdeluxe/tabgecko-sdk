@@ -7,7 +7,7 @@
     <ImplicitUsings>disable</ImplicitUsings>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <PackageId>TabGecko.Sdk</PackageId>
-    <Version>0.7.34</Version>
+    <Version>0.7.35</Version>
     <Authors>TabGecko</Authors>
     <Description>Official C# SDK for the TabGecko Local API (zero external dependencies)</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
