@@ -17015,6 +17015,7 @@ export class TabGeckoClient {
         auto_blocked?: boolean;
         auto_sync?: boolean;
         selection_pending?: boolean;
+        storage_full?: boolean;
         sync_pending?: boolean;
         sync_waiting?: string | null;
         synced_seq?: number;
@@ -17113,6 +17114,7 @@ export class TabGeckoClient {
         auto_blocked?: boolean;
         auto_sync?: boolean;
         selection_pending?: boolean;
+        storage_full?: boolean;
         sync_pending?: boolean;
         sync_waiting?: string | null;
         synced_seq?: number;
@@ -17224,6 +17226,7 @@ export class TabGeckoClient {
         auto_blocked?: boolean;
         auto_sync?: boolean;
         selection_pending?: boolean;
+        storage_full?: boolean;
         sync_pending?: boolean;
         sync_waiting?: string | null;
         synced_seq?: number;
@@ -18071,6 +18074,7 @@ export class TabGeckoClient {
         auto_blocked?: boolean;
         auto_sync?: boolean;
         selection_pending?: boolean;
+        storage_full?: boolean;
         sync_pending?: boolean;
         sync_waiting?: string | null;
         synced_seq?: number;
@@ -19682,6 +19686,7 @@ export class TabGeckoClient {
         auto_blocked?: boolean;
         auto_sync?: boolean;
         selection_pending?: boolean;
+        storage_full?: boolean;
         sync_pending?: boolean;
         sync_waiting?: string | null;
         synced_seq?: number;

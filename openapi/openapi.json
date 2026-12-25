@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "TabGecko Local API",
-    "version": "0.7.35",
+    "version": "0.7.36",
     "description": "x-required-scopes lists the fixed route-level scopes (all required, subject to admin/session privileges). An empty list does not imply public access; security determines authentication. Action- and resource-dependent checks can require additional permissions, including RPA execution, secrets, cookies and transfers."
   },
   "components": {
@@ -61130,6 +61130,9 @@
                           "selection_pending": {
                             "type": "boolean"
                           },
+                          "storage_full": {
+                            "type": "boolean"
+                          },
                           "sync_pending": {
                             "type": "boolean"
                           },
@@ -61698,6 +61701,9 @@
                             "type": "boolean"
                           },
                           "selection_pending": {
+                            "type": "boolean"
+                          },
+                          "storage_full": {
                             "type": "boolean"
                           },
                           "sync_pending": {
@@ -66863,6 +66869,9 @@
                           "selection_pending": {
                             "type": "boolean"
                           },
+                          "storage_full": {
+                            "type": "boolean"
+                          },
                           "sync_pending": {
                             "type": "boolean"
                           },
@@ -68519,6 +68528,9 @@
                           "selection_pending": {
                             "type": "boolean"
                           },
+                          "storage_full": {
+                            "type": "boolean"
+                          },
                           "sync_pending": {
                             "type": "boolean"
                           },
@@ -69086,6 +69098,9 @@
                             "type": "boolean"
                           },
                           "selection_pending": {
+                            "type": "boolean"
+                          },
+                          "storage_full": {
                             "type": "boolean"
                           },
                           "sync_pending": {
