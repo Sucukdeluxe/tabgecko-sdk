@@ -23,7 +23,10 @@ AdbrowserError = TabGeckoError
 
 
 def _q(value):
-    return urllib.parse.quote(str(value), safe="")
+    text = str(value)
+    if not text or text in (".", "..") or "/" in text or "\\" in text or "\x00" in text:
+        raise ValueError(f"Invalid path parameter: {text!r}")
+    return urllib.parse.quote(text, safe="")
 
 
 def _parse_retry_after(header_value):

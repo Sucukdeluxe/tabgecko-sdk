@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "TabGecko Local API",
-    "version": "0.7.37",
+    "version": "0.7.38",
     "description": "x-required-scopes lists the fixed route-level scopes (all required, subject to admin/session privileges). An empty list does not imply public access; security determines authentication. Action- and resource-dependent checks can require additional permissions, including RPA execution, secrets, cookies and transfers."
   },
   "components": {
@@ -1746,6 +1746,41 @@
                                 "profileNumbers": {
                                   "type": "boolean"
                                 },
+                                "profileLock": {
+                                  "type": "object",
+                                  "required": [
+                                    "limit",
+                                    "lockedCount",
+                                    "allowedMaxDisplayNo"
+                                  ],
+                                  "properties": {
+                                    "limit": {
+                                      "type": "integer",
+                                      "minimum": 0
+                                    },
+                                    "lockedCount": {
+                                      "type": "integer",
+                                      "minimum": 0
+                                    },
+                                    "allowedMaxDisplayNo": {
+                                      "anyOf": [
+                                        {
+                                          "type": "integer",
+                                          "minimum": 0
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    },
+                                    "allowedProfileIds": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string"
+                                      }
+                                    }
+                                  }
+                                },
                                 "day": {
                                   "type": "string"
                                 },
@@ -1753,6 +1788,9 @@
                                   "type": "number"
                                 }
                               }
+                            },
+                            "memberOverLimit": {
+                              "type": "boolean"
                             },
                             "team": {
                               "type": "object",
@@ -4006,7 +4044,7 @@
                                 "properties": {
                                   "variable": {
                                     "type": "string",
-                                    "maxLength": 64
+                                    "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,63}$"
                                   },
                                   "equals": {
                                     "type": "string",
@@ -6149,7 +6187,7 @@
                             "properties": {
                               "variable": {
                                 "type": "string",
-                                "maxLength": 64
+                                "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,63}$"
                               },
                               "equals": {
                                 "type": "string",
@@ -8291,7 +8329,7 @@
                             "properties": {
                               "variable": {
                                 "type": "string",
-                                "maxLength": 64
+                                "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,63}$"
                               },
                               "equals": {
                                 "type": "string",
@@ -10466,7 +10504,7 @@
                             "properties": {
                               "variable": {
                                 "type": "string",
-                                "maxLength": 64
+                                "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,63}$"
                               },
                               "equals": {
                                 "type": "string",
@@ -12581,7 +12619,7 @@
                             "properties": {
                               "variable": {
                                 "type": "string",
-                                "maxLength": 64
+                                "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,63}$"
                               },
                               "equals": {
                                 "type": "string",
@@ -20599,7 +20637,7 @@
                                   "properties": {
                                     "variable": {
                                       "type": "string",
-                                      "maxLength": 64
+                                      "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,63}$"
                                     },
                                     "equals": {
                                       "type": "string",
@@ -22865,7 +22903,7 @@
                             "properties": {
                               "variable": {
                                 "type": "string",
-                                "maxLength": 64
+                                "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,63}$"
                               },
                               "equals": {
                                 "type": "string",
@@ -25202,7 +25240,7 @@
                               "properties": {
                                 "variable": {
                                   "type": "string",
-                                  "maxLength": 64
+                                  "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,63}$"
                                 },
                                 "equals": {
                                   "type": "string",
@@ -27615,7 +27653,7 @@
                                 "properties": {
                                   "variable": {
                                     "type": "string",
-                                    "maxLength": 64
+                                    "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,63}$"
                                   },
                                   "equals": {
                                     "type": "string",
@@ -29949,7 +29987,7 @@
                           "properties": {
                             "variable": {
                               "type": "string",
-                              "maxLength": 64
+                              "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,63}$"
                             },
                             "equals": {
                               "type": "string",
@@ -32286,7 +32324,7 @@
                             "properties": {
                               "variable": {
                                 "type": "string",
-                                "maxLength": 64
+                                "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,63}$"
                               },
                               "equals": {
                                 "type": "string",
@@ -34898,7 +34936,7 @@
                             "properties": {
                               "variable": {
                                 "type": "string",
-                                "maxLength": 64
+                                "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,63}$"
                               },
                               "equals": {
                                 "type": "string",
@@ -37285,7 +37323,7 @@
                             "properties": {
                               "variable": {
                                 "type": "string",
-                                "maxLength": 64
+                                "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,63}$"
                               },
                               "equals": {
                                 "type": "string",
@@ -39619,7 +39657,7 @@
                                 "properties": {
                                   "variable": {
                                     "type": "string",
-                                    "maxLength": 64
+                                    "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,63}$"
                                   },
                                   "equals": {
                                     "type": "string",
@@ -41710,7 +41748,7 @@
                                 "properties": {
                                   "variable": {
                                     "type": "string",
-                                    "maxLength": 64
+                                    "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,63}$"
                                   },
                                   "equals": {
                                     "type": "string",
@@ -44059,7 +44097,7 @@
                                   "properties": {
                                     "variable": {
                                       "type": "string",
-                                      "maxLength": 64
+                                      "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,63}$"
                                     },
                                     "equals": {
                                       "type": "string",
@@ -46391,7 +46429,7 @@
                           "properties": {
                             "variable": {
                               "type": "string",
-                              "maxLength": 64
+                              "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,63}$"
                             },
                             "equals": {
                               "type": "string",
@@ -48718,7 +48756,7 @@
                             "properties": {
                               "variable": {
                                 "type": "string",
-                                "maxLength": 64
+                                "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,63}$"
                               },
                               "equals": {
                                 "type": "string",
@@ -53452,7 +53490,7 @@
                           "properties": {
                             "variable": {
                               "type": "string",
-                              "maxLength": 64
+                              "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,63}$"
                             },
                             "equals": {
                               "type": "string",

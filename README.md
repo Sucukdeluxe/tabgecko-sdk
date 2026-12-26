@@ -1,6 +1,6 @@
 # TabGecko SDKs & OpenAPI Specification
 
-Official zero-dependency client SDKs (TypeScript, Python, C#), OpenAPI 3.x specification (**504 operations** across 419 paths, v0.7.37), and competitor migration guide for **[TabGecko](https://tabgecko.com/go/github-sdk)**.
+Official zero-dependency client SDKs (TypeScript, Python, C#), OpenAPI 3.x specification (**504 operations** across 419 paths, v0.7.38), and competitor migration guide for **[TabGecko](https://tabgecko.com/go/github-sdk)**.
 
 [Website](https://tabgecko.com/go/github-sdk) · [Documentation](https://tabgecko.com/go/github-sdk?to=docs) · [Releases (Windows & macOS)](https://github.com/Sucukdeluxe/tabgecko-releases) · [MCP Server & Bridge](https://github.com/Sucukdeluxe/tabgecko-mcp)
 
@@ -11,7 +11,7 @@ Official zero-dependency client SDKs (TypeScript, Python, C#), OpenAPI 3.x speci
 | [`typescript/src/index.ts`](./typescript/src/index.ts) ([`adbrowser.ts`](./typescript/adbrowser.ts)) | Typed TypeScript/JavaScript SDK (`@tabgecko/sdk`: `TabGeckoClient`, `TabGeckoError`, resource namespaces, 429 retry, Playwright helper + legacy `AdbrowserClient` alias) | Node.js 18+ (zero runtime dependencies) |
 | [`python/tabgecko/client.py`](./python/tabgecko/client.py) ([`adbrowser.py`](./python/adbrowser.py)) | Python SDK (`tabgecko`: `TabGeckoClient`, `TabGeckoError`, resource namespaces, 429 retry, Playwright helper + legacy `AdbrowserClient` alias) | Python 3.8+ (standard library only) |
 | [`csharp/TabGeckoClient.cs`](./csharp/TabGeckoClient.cs) ([`AdbrowserClient.cs`](./csharp/AdbrowserClient.cs)) | Async C# SDK (`TabGecko.Sdk`: `TabGeckoClient`, `TabGeckoException`, resource namespaces, 429 retry + legacy `Adbrowser.Sdk.AdbrowserClient` alias) | .NET 8+ (`System.Net.Http`, `System.Text.Json`) |
-| [`openapi/openapi.json`](./openapi/openapi.json) | Complete OpenAPI specification for TabGecko Local API v0.7.37 (504 operations across 419 paths) | Any OpenAPI 3.x generator / Swagger / Postman |
+| [`openapi/openapi.json`](./openapi/openapi.json) | Complete OpenAPI specification for TabGecko Local API v0.7.38 (504 operations across 419 paths) | Any OpenAPI 3.x generator / Swagger / Postman |
 | [`migration/adspower-migration.md`](./migration/adspower-migration.md) | AdsPower Compatibility API reference and migration guide | - |
 | [`migration/migrate-adspower.mjs`](./migration/migrate-adspower.mjs) | Script to verify compatibility endpoints or migrate profile JSON exports to TabGecko | Node.js 18+ (zero dependencies) |
 
@@ -28,13 +28,13 @@ Official zero-dependency client SDKs (TypeScript, Python, C#), OpenAPI 3.x speci
 
 ## Install the SDKs
 
-Install Python from [PyPI](https://pypi.org/project/tabgecko/0.7.37/). For TypeScript and C#, use the repository root for the source commands below. The SDKs target TabGecko Desktop 0.7.37.
+Install Python from [PyPI](https://pypi.org/project/tabgecko/0.7.38/). For TypeScript and C#, use the repository root for the source commands below. The SDKs target TabGecko Desktop 0.7.38.
 The desktop app and its local API are required to run the examples.
 
 | Client | Build or install |
 | --- | --- |
 | TypeScript / JavaScript | `npm install --prefix typescript`, then `npm run build --prefix typescript`. From your project, run `npm install /path/to/tabgecko-sdk/typescript`. |
-| Python | `python -m pip install tabgecko==0.7.37` |
+| Python | `python -m pip install tabgecko==0.7.38` |
 | C# | From your .NET 8 project, run `dotnet add reference /path/to/tabgecko-sdk/csharp/TabGecko.Sdk.csproj`. |
 
 For packaged builds, the identifiers are `@tabgecko/sdk` (npm), `tabgecko` (PyPI), and `TabGecko.Sdk` (NuGet).
@@ -165,7 +165,7 @@ All three SDKs raise structured errors (`TabGeckoError` in TypeScript/Python, `T
 
 ## OpenAPI Specification
 
-[`openapi/openapi.json`](./openapi/openapi.json) documents all **504 operations** across 419 paths in TabGecko Local API v0.7.37, including `x-required-scopes` route-level scope metadata. When connected to a running TabGecko instance, the authoritative schema for that installed version is always served at `GET /openapi.json`.
+[`openapi/openapi.json`](./openapi/openapi.json) documents all **504 operations** across 419 paths in TabGecko Local API v0.7.38, including `x-required-scopes` route-level scope metadata. When connected to a running TabGecko instance, the authoritative schema for that installed version is always served at `GET /openapi.json`.
 
 ## Migrating from AdsPower, Dolphin Anty & GoLogin
 

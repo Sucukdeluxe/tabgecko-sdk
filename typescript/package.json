@@ -1,6 +1,6 @@
 {
   "name": "@tabgecko/sdk",
-  "version": "0.7.37",
+  "version": "0.7.38",
   "description": "Official TypeScript and JavaScript SDK for the TabGecko Local API (zero runtime dependencies)",
   "type": "module",
   "main": "./dist/index.js",

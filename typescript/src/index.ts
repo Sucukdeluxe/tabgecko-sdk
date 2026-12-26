@@ -118,6 +118,21 @@ function abortReason(signal: AbortSignal): unknown {
   return error;
 }
 
+function encodePathSegment(value: unknown): string {
+  const text = String(value);
+  if (
+    !text ||
+    text === '.' ||
+    text === '..' ||
+    text.includes('/') ||
+    text.includes('\\') ||
+    text.includes('\0')
+  ) {
+    throw new Error(`Invalid path parameter: ${text}`);
+  }
+  return encodeURIComponent(text);
+}
+
 function sleepWithSignal(ms: number, signal?: AbortSignal): Promise<void> {
   if (signal?.aborted) return Promise.reject(abortReason(signal));
   if (ms <= 0) return Promise.resolve();
@@ -258,7 +273,7 @@ export class TabGeckoClient {
     const url = new URL(this.baseUrl);
     url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
     const prefix = url.pathname.replace(/\/+$/, '');
-    url.pathname = `${prefix}/api/v1/connect/${encodeURIComponent(String(profileId))}`;
+    url.pathname = `${prefix}/api/v1/connect/${encodePathSegment(profileId)}`;
     url.search = '';
     if (options?.headless !== undefined) url.searchParams.set('headless', String(options.headless));
     if (options?.stopOnDisconnect !== undefined)
@@ -467,9 +482,16 @@ export class TabGeckoClient {
           members: number;
           startsToday: number;
           profileNumbers?: boolean;
+          profileLock?: {
+            limit: number;
+            lockedCount: number;
+            allowedMaxDisplayNo: number | null;
+            allowedProfileIds?: string[];
+          };
           day: string;
           resetAt: number;
         };
+        memberOverLimit?: boolean;
         team?: {
           id: string;
           name: string;
@@ -520,7 +542,7 @@ export class TabGeckoClient {
       blocked_domains: string[];
       confirm: ("login" | "upload" | "script" | "sensitive_click" | "delete")[];
     }> {
-    return this.request('PUT', `/api/v1/agent-policies/${encodeURIComponent(String(id))}`, undefined, body);
+    return this.request('PUT', `/api/v1/agent-policies/${encodePathSegment(id)}`, undefined, body);
   }
 
   /**
@@ -532,7 +554,7 @@ export class TabGeckoClient {
       id: string;
       deleted: true;
     }> {
-    return this.request('DELETE', `/api/v1/agent-policies/${encodeURIComponent(String(id))}`, undefined, undefined);
+    return this.request('DELETE', `/api/v1/agent-policies/${encodePathSegment(id)}`, undefined, undefined);
   }
 
   /**
@@ -902,7 +924,7 @@ export class TabGeckoClient {
         error: string | null;
       } | null;
     }> {
-    return this.request('PATCH', `/api/v1/automation/cookie-robot/schedules/${encodeURIComponent(String(id))}`, undefined, body);
+    return this.request('PATCH', `/api/v1/automation/cookie-robot/schedules/${encodePathSegment(id)}`, undefined, body);
   }
 
   /**
@@ -913,7 +935,7 @@ export class TabGeckoClient {
   deleteAutomationCookieRobotSchedulesId(id: string): Promise<{
       deleted: boolean;
     }> {
-    return this.request('DELETE', `/api/v1/automation/cookie-robot/schedules/${encodeURIComponent(String(id))}`, undefined, undefined);
+    return this.request('DELETE', `/api/v1/automation/cookie-robot/schedules/${encodePathSegment(id)}`, undefined, undefined);
   }
 
   /**
@@ -983,7 +1005,7 @@ export class TabGeckoClient {
       value: string;
       revision: number;
     }> {
-    return this.request('GET', `/api/v1/automation/globals/${encodeURIComponent(String(name))}`, undefined, undefined);
+    return this.request('GET', `/api/v1/automation/globals/${encodePathSegment(name)}`, undefined, undefined);
   }
 
   /**
@@ -1000,7 +1022,7 @@ export class TabGeckoClient {
       bytes: number;
       updated_at: number;
     }> {
-    return this.request('PUT', `/api/v1/automation/globals/${encodeURIComponent(String(name))}`, undefined, body);
+    return this.request('PUT', `/api/v1/automation/globals/${encodePathSegment(name)}`, undefined, body);
   }
 
   /**
@@ -1013,7 +1035,7 @@ export class TabGeckoClient {
     }): Promise<{
       ok: true;
     }> {
-    return this.request('DELETE', `/api/v1/automation/globals/${encodeURIComponent(String(name))}`, query, undefined);
+    return this.request('DELETE', `/api/v1/automation/globals/${encodePathSegment(name)}`, query, undefined);
   }
 
   /**
@@ -1751,7 +1773,7 @@ export class TabGeckoClient {
       warnings: string[];
       pending_files?: number;
     }> {
-    return this.request('PATCH', `/api/v1/automation/recorder/${encodeURIComponent(String(id))}`, undefined, body);
+    return this.request('PATCH', `/api/v1/automation/recorder/${encodePathSegment(id)}`, undefined, body);
   }
 
   /**
@@ -1762,7 +1784,7 @@ export class TabGeckoClient {
   deleteAutomationRecorderId(id: string): Promise<{
       ok: boolean;
     }> {
-    return this.request('DELETE', `/api/v1/automation/recorder/${encodeURIComponent(String(id))}`, undefined, undefined);
+    return this.request('DELETE', `/api/v1/automation/recorder/${encodePathSegment(id)}`, undefined, undefined);
   }
 
   /**
@@ -1989,7 +2011,7 @@ export class TabGeckoClient {
       } | null;
       id: string;
     }> {
-    return this.request('POST', `/api/v1/automation/recorder/${encodeURIComponent(String(id))}/save`, query, undefined);
+    return this.request('POST', `/api/v1/automation/recorder/${encodePathSegment(id)}/save`, query, undefined);
   }
 
   /**
@@ -2177,7 +2199,7 @@ export class TabGeckoClient {
       warnings: string[];
       pending_files?: number;
     }> {
-    return this.request('POST', `/api/v1/automation/recorder/${encodeURIComponent(String(id))}/stop`, undefined, undefined);
+    return this.request('POST', `/api/v1/automation/recorder/${encodePathSegment(id)}/stop`, undefined, undefined);
   }
 
   /**
@@ -2359,7 +2381,7 @@ export class TabGeckoClient {
         available: boolean;
       };
     }> {
-    return this.request('GET', `/api/v1/automation/runs/${encodeURIComponent(String(id))}`, query, undefined);
+    return this.request('GET', `/api/v1/automation/runs/${encodePathSegment(id)}`, query, undefined);
   }
 
   /**
@@ -2370,7 +2392,7 @@ export class TabGeckoClient {
   postAutomationRunsIdCancel(id: string): Promise<{
       ok: true;
     }> {
-    return this.request('POST', `/api/v1/automation/runs/${encodeURIComponent(String(id))}/cancel`, undefined, undefined);
+    return this.request('POST', `/api/v1/automation/runs/${encodePathSegment(id)}/cancel`, undefined, undefined);
   }
 
   /**
@@ -2383,7 +2405,7 @@ export class TabGeckoClient {
     }): Promise<{
       ok: true;
     }> {
-    return this.request('POST', `/api/v1/automation/runs/${encodeURIComponent(String(id))}/debug/run`, undefined, body);
+    return this.request('POST', `/api/v1/automation/runs/${encodePathSegment(id)}/debug/run`, undefined, body);
   }
 
   /**
@@ -2394,7 +2416,7 @@ export class TabGeckoClient {
   postAutomationRunsIdPause(id: string): Promise<{
       ok: true;
     }> {
-    return this.request('POST', `/api/v1/automation/runs/${encodeURIComponent(String(id))}/pause`, undefined, undefined);
+    return this.request('POST', `/api/v1/automation/runs/${encodePathSegment(id)}/pause`, undefined, undefined);
   }
 
   /**
@@ -2408,7 +2430,7 @@ export class TabGeckoClient {
     }): Promise<{
       ok: true;
     }> {
-    return this.request('POST', `/api/v1/automation/runs/${encodeURIComponent(String(id))}/resume`, query, undefined);
+    return this.request('POST', `/api/v1/automation/runs/${encodePathSegment(id)}/resume`, query, undefined);
   }
 
   /**
@@ -2535,7 +2557,7 @@ export class TabGeckoClient {
   deleteAutomationSharesId(id: string): Promise<{
       ok: true;
     }> {
-    return this.request('DELETE', `/api/v1/automation/shares/${encodeURIComponent(String(id))}`, undefined, undefined);
+    return this.request('DELETE', `/api/v1/automation/shares/${encodePathSegment(id)}`, undefined, undefined);
   }
 
   /**
@@ -4544,7 +4566,7 @@ export class TabGeckoClient {
       };
       revision: string;
     }> {
-    return this.request('GET', `/api/v1/automation/workflows/${encodeURIComponent(String(id))}`, undefined, undefined);
+    return this.request('GET', `/api/v1/automation/workflows/${encodePathSegment(id)}`, undefined, undefined);
   }
 
   /**
@@ -4986,7 +5008,7 @@ export class TabGeckoClient {
       } | null;
       id: string;
     }> {
-    return this.request('PUT', `/api/v1/automation/workflows/${encodeURIComponent(String(id))}`, query, body);
+    return this.request('PUT', `/api/v1/automation/workflows/${encodePathSegment(id)}`, query, body);
   }
 
   /**
@@ -4997,7 +5019,7 @@ export class TabGeckoClient {
   deleteAutomationWorkflowsId(id: string): Promise<{
       ok: true;
     }> {
-    return this.request('DELETE', `/api/v1/automation/workflows/${encodeURIComponent(String(id))}`, undefined, undefined);
+    return this.request('DELETE', `/api/v1/automation/workflows/${encodePathSegment(id)}`, undefined, undefined);
   }
 
   /**
@@ -5020,7 +5042,7 @@ export class TabGeckoClient {
         reason: string;
       }[];
     }> {
-    return this.request('GET', `/api/v1/automation/workflows/${encodeURIComponent(String(id))}/code`, query, undefined);
+    return this.request('GET', `/api/v1/automation/workflows/${encodePathSegment(id)}/code`, query, undefined);
   }
 
   /**
@@ -5248,7 +5270,7 @@ export class TabGeckoClient {
       } | null;
       id: string;
     }> {
-    return this.request('POST', `/api/v1/automation/workflows/${encodeURIComponent(String(id))}/copy`, undefined, body);
+    return this.request('POST', `/api/v1/automation/workflows/${encodePathSegment(id)}/copy`, undefined, body);
   }
 
   /**
@@ -5327,7 +5349,7 @@ export class TabGeckoClient {
         variables: Record<string, string>;
       })[];
     }> {
-    return this.request('POST', `/api/v1/automation/workflows/${encodeURIComponent(String(id))}/profiles/run`, query, body);
+    return this.request('POST', `/api/v1/automation/workflows/${encodePathSegment(id)}/profiles/run`, query, body);
   }
 
   /**
@@ -5403,7 +5425,7 @@ export class TabGeckoClient {
         variables: Record<string, string>;
       })[];
     }> {
-    return this.request('POST', `/api/v1/automation/workflows/${encodeURIComponent(String(id))}/profiles/${encodeURIComponent(String(profileId))}/run`, query, undefined);
+    return this.request('POST', `/api/v1/automation/workflows/${encodePathSegment(id)}/profiles/${encodePathSegment(profileId)}/run`, query, undefined);
   }
 
   /**
@@ -5479,7 +5501,7 @@ export class TabGeckoClient {
         variables: Record<string, string>;
       })[];
     }> {
-    return this.request('POST', `/api/v1/automation/workflows/${encodeURIComponent(String(id))}/run`, query, undefined);
+    return this.request('POST', `/api/v1/automation/workflows/${encodePathSegment(id)}/run`, query, undefined);
   }
 
   /**
@@ -5884,7 +5906,7 @@ export class TabGeckoClient {
       };
       revision: string;
     }> {
-    return this.request('PATCH', `/api/v1/automation/workflows/${encodeURIComponent(String(id))}/steps`, undefined, body);
+    return this.request('PATCH', `/api/v1/automation/workflows/${encodePathSegment(id)}/steps`, undefined, body);
   }
 
   /**
@@ -5902,7 +5924,7 @@ export class TabGeckoClient {
         bytes: number;
       }[];
     }> {
-    return this.request('GET', `/api/v1/automation/workflows/${encodeURIComponent(String(id))}/versions`, undefined, undefined);
+    return this.request('GET', `/api/v1/automation/workflows/${encodePathSegment(id)}/versions`, undefined, undefined);
   }
 
   /**
@@ -6127,7 +6149,7 @@ export class TabGeckoClient {
       } | null;
       id: string;
     }> {
-    return this.request('GET', `/api/v1/automation/workflows/${encodeURIComponent(String(id))}/versions/${encodeURIComponent(String(versionId))}`, undefined, undefined);
+    return this.request('GET', `/api/v1/automation/workflows/${encodePathSegment(id)}/versions/${encodePathSegment(versionId)}`, undefined, undefined);
   }
 
   /**
@@ -6356,7 +6378,7 @@ export class TabGeckoClient {
       } | null;
       id: string;
     }> {
-    return this.request('POST', `/api/v1/automation/workflows/${encodeURIComponent(String(id))}/versions/${encodeURIComponent(String(versionId))}/restore`, query, body);
+    return this.request('POST', `/api/v1/automation/workflows/${encodePathSegment(id)}/versions/${encodePathSegment(versionId)}/restore`, query, body);
   }
 
   /**
@@ -6592,7 +6614,7 @@ export class TabGeckoClient {
       id: string;
       removed: boolean;
     }> {
-    return this.request('DELETE', `/api/v1/backups/${encodeURIComponent(String(id))}`, undefined, undefined);
+    return this.request('DELETE', `/api/v1/backups/${encodePathSegment(id)}`, undefined, undefined);
   }
 
   /**
@@ -6609,7 +6631,7 @@ export class TabGeckoClient {
       } | null;
       restart_required: boolean;
     }> {
-    return this.request('POST', `/api/v1/backups/${encodeURIComponent(String(id))}/restore`, undefined, undefined);
+    return this.request('POST', `/api/v1/backups/${encodePathSegment(id)}/restore`, undefined, undefined);
   }
 
   /**
@@ -6657,7 +6679,7 @@ export class TabGeckoClient {
         error: string | null;
       })[];
     }> {
-    return this.request('GET', `/api/v1/batch-operations/${encodeURIComponent(String(id))}`, undefined, undefined);
+    return this.request('GET', `/api/v1/batch-operations/${encodePathSegment(id)}`, undefined, undefined);
   }
 
   /**
@@ -6680,7 +6702,7 @@ export class TabGeckoClient {
         error: string | null;
       })[];
     }> {
-    return this.request('POST', `/api/v1/batch-operations/${encodeURIComponent(String(id))}/cancel`, undefined, undefined);
+    return this.request('POST', `/api/v1/batch-operations/${encodePathSegment(id)}/cancel`, undefined, undefined);
   }
 
   /**
@@ -6692,7 +6714,7 @@ export class TabGeckoClient {
       action: string;
       body: Record<string, unknown>;
     }> {
-    return this.request('GET', `/api/v1/batch-operations/${encodeURIComponent(String(id))}/request`, undefined, undefined);
+    return this.request('GET', `/api/v1/batch-operations/${encodePathSegment(id)}/request`, undefined, undefined);
   }
 
   /**
@@ -6779,7 +6801,7 @@ export class TabGeckoClient {
         value: Record<string, unknown>;
       } | null;
     }> {
-    return this.request('GET', `/api/v1/editor-drafts/${encodeURIComponent(String(kind))}/${encodeURIComponent(String(id))}`, undefined, undefined);
+    return this.request('GET', `/api/v1/editor-drafts/${encodePathSegment(kind)}/${encodePathSegment(id)}`, undefined, undefined);
   }
 
   /**
@@ -6796,7 +6818,7 @@ export class TabGeckoClient {
       updated_at: number;
       value: Record<string, unknown>;
     }> {
-    return this.request('PUT', `/api/v1/editor-drafts/${encodeURIComponent(String(kind))}/${encodeURIComponent(String(id))}`, undefined, body);
+    return this.request('PUT', `/api/v1/editor-drafts/${encodePathSegment(kind)}/${encodePathSegment(id)}`, undefined, body);
   }
 
   /**
@@ -6810,7 +6832,7 @@ export class TabGeckoClient {
     }): Promise<{
       removed: boolean;
     }> {
-    return this.request('DELETE', `/api/v1/editor-drafts/${encodeURIComponent(String(kind))}/${encodeURIComponent(String(id))}`, query, undefined);
+    return this.request('DELETE', `/api/v1/editor-drafts/${encodePathSegment(kind)}/${encodePathSegment(id)}`, query, undefined);
   }
 
   /**
@@ -6909,7 +6931,7 @@ export class TabGeckoClient {
         source_name: string | null;
       } | null;
     }> {
-    return this.request('PUT', `/api/v1/extension-defaults/${encodeURIComponent(String(id))}`, undefined, body);
+    return this.request('PUT', `/api/v1/extension-defaults/${encodePathSegment(id)}`, undefined, body);
   }
 
   /**
@@ -6934,7 +6956,7 @@ export class TabGeckoClient {
         source_name: string | null;
       } | null;
     }> {
-    return this.request('POST', `/api/v1/extension-defaults/${encodeURIComponent(String(id))}/capture`, undefined, body);
+    return this.request('POST', `/api/v1/extension-defaults/${encodePathSegment(id)}/capture`, undefined, body);
   }
 
   /**
@@ -6945,7 +6967,7 @@ export class TabGeckoClient {
   postExtensionDefaultsIdSetup(id: string): Promise<{
       id: string;
     }> {
-    return this.request('POST', `/api/v1/extension-defaults/${encodeURIComponent(String(id))}/setup`, undefined, undefined);
+    return this.request('POST', `/api/v1/extension-defaults/${encodePathSegment(id)}/setup`, undefined, undefined);
   }
 
   /**
@@ -6956,7 +6978,7 @@ export class TabGeckoClient {
   deleteExtensionDefaultsIdSetupSetupid(id: string, setupId: string): Promise<{
       ok: boolean;
     }> {
-    return this.request('DELETE', `/api/v1/extension-defaults/${encodeURIComponent(String(id))}/setup/${encodeURIComponent(String(setupId))}`, undefined, undefined);
+    return this.request('DELETE', `/api/v1/extension-defaults/${encodePathSegment(id)}/setup/${encodePathSegment(setupId)}`, undefined, undefined);
   }
 
   /**
@@ -6979,7 +7001,7 @@ export class TabGeckoClient {
         source_name: string | null;
       } | null;
     }> {
-    return this.request('POST', `/api/v1/extension-defaults/${encodeURIComponent(String(id))}/setup/${encodeURIComponent(String(setupId))}/capture`, undefined, undefined);
+    return this.request('POST', `/api/v1/extension-defaults/${encodePathSegment(id)}/setup/${encodePathSegment(setupId)}/capture`, undefined, undefined);
   }
 
   /**
@@ -6995,7 +7017,7 @@ export class TabGeckoClient {
         runtime_state: string;
       })[];
     }> {
-    return this.request('GET', `/api/v1/extension-defaults/${encodeURIComponent(String(id))}/sources`, undefined, undefined);
+    return this.request('GET', `/api/v1/extension-defaults/${encodePathSegment(id)}/sources`, undefined, undefined);
   }
 
   /**
@@ -7018,7 +7040,7 @@ export class TabGeckoClient {
         source_name: string | null;
       } | null;
     }> {
-    return this.request('DELETE', `/api/v1/extension-defaults/${encodeURIComponent(String(id))}/template`, undefined, undefined);
+    return this.request('DELETE', `/api/v1/extension-defaults/${encodePathSegment(id)}/template`, undefined, undefined);
   }
 
   /**
@@ -7125,7 +7147,7 @@ export class TabGeckoClient {
       created_at: number;
       updated_at: number;
     }> {
-    return this.request('PATCH', `/api/v1/extension-sets/${encodeURIComponent(String(id))}`, undefined, body);
+    return this.request('PATCH', `/api/v1/extension-sets/${encodePathSegment(id)}`, undefined, body);
   }
 
   /**
@@ -7137,7 +7159,7 @@ export class TabGeckoClient {
       id: string;
       removed: boolean;
     }> {
-    return this.request('DELETE', `/api/v1/extension-sets/${encodeURIComponent(String(id))}`, undefined, undefined);
+    return this.request('DELETE', `/api/v1/extension-sets/${encodePathSegment(id)}`, undefined, undefined);
   }
 
   /**
@@ -7156,7 +7178,7 @@ export class TabGeckoClient {
       skipped_engine?: number;
       skipped_group_default?: number;
     }> {
-    return this.request('POST', `/api/v1/extension-sets/${encodeURIComponent(String(id))}/assign`, undefined, body);
+    return this.request('POST', `/api/v1/extension-sets/${encodePathSegment(id)}/assign`, undefined, body);
   }
 
   /**
@@ -7301,7 +7323,7 @@ export class TabGeckoClient {
       permissions: string[];
       reviewed_at: number | null;
     }> {
-    return this.request('POST', `/api/v1/extensions/versions/${encodeURIComponent(String(id))}/reinspect`, undefined, undefined);
+    return this.request('POST', `/api/v1/extensions/versions/${encodePathSegment(id)}/reinspect`, undefined, undefined);
   }
 
   /**
@@ -7319,7 +7341,7 @@ export class TabGeckoClient {
       permissions: string[];
       reviewed_at: number | null;
     }> {
-    return this.request('POST', `/api/v1/extensions/versions/${encodeURIComponent(String(id))}/review`, undefined, body);
+    return this.request('POST', `/api/v1/extensions/versions/${encodePathSegment(id)}/review`, undefined, body);
   }
 
   /**
@@ -7360,7 +7382,7 @@ export class TabGeckoClient {
       created_at: number;
       updated_at: number;
     }> {
-    return this.request('PATCH', `/api/v1/extensions/${encodeURIComponent(String(id))}`, undefined, body);
+    return this.request('PATCH', `/api/v1/extensions/${encodePathSegment(id)}`, undefined, body);
   }
 
   /**
@@ -7372,7 +7394,7 @@ export class TabGeckoClient {
       id: string;
       removed: boolean;
     }> {
-    return this.request('DELETE', `/api/v1/extensions/${encodeURIComponent(String(id))}`, undefined, undefined);
+    return this.request('DELETE', `/api/v1/extensions/${encodePathSegment(id)}`, undefined, undefined);
   }
 
   /**
@@ -7394,7 +7416,7 @@ export class TabGeckoClient {
         }[];
       }[];
     }> {
-    return this.request('GET', `/api/v1/extensions/${encodeURIComponent(String(id))}/groups`, undefined, undefined);
+    return this.request('GET', `/api/v1/extensions/${encodePathSegment(id)}/groups`, undefined, undefined);
   }
 
   /**
@@ -7420,7 +7442,7 @@ export class TabGeckoClient {
         }[];
       }[];
     }> {
-    return this.request('PUT', `/api/v1/extensions/${encodeURIComponent(String(id))}/groups`, undefined, body);
+    return this.request('PUT', `/api/v1/extensions/${encodePathSegment(id)}/groups`, undefined, body);
   }
 
   /**
@@ -7438,7 +7460,7 @@ export class TabGeckoClient {
         added_at: number;
       }[];
     }> {
-    return this.request('GET', `/api/v1/extensions/${encodeURIComponent(String(id))}/profiles`, undefined, undefined);
+    return this.request('GET', `/api/v1/extensions/${encodePathSegment(id)}/profiles`, undefined, undefined);
   }
 
   /**
@@ -7450,7 +7472,7 @@ export class TabGeckoClient {
       updated: boolean;
       version: null | string;
     }> {
-    return this.request('POST', `/api/v1/extensions/${encodeURIComponent(String(id))}/update`, undefined, undefined);
+    return this.request('POST', `/api/v1/extensions/${encodePathSegment(id)}/update`, undefined, undefined);
   }
 
   /**
@@ -8060,7 +8082,7 @@ export class TabGeckoClient {
       updated_at: number;
       row_version: number;
     }> {
-    return this.request('GET', `/api/v1/groups/${encodeURIComponent(String(id))}`, undefined, undefined);
+    return this.request('GET', `/api/v1/groups/${encodePathSegment(id)}`, undefined, undefined);
   }
 
   /**
@@ -8183,7 +8205,7 @@ export class TabGeckoClient {
       updated_at: number;
       row_version: number;
     }> {
-    return this.request('PATCH', `/api/v1/groups/${encodeURIComponent(String(id))}`, query, body);
+    return this.request('PATCH', `/api/v1/groups/${encodePathSegment(id)}`, query, body);
   }
 
   /**
@@ -8198,7 +8220,7 @@ export class TabGeckoClient {
       moved: number;
       trashed: number;
     }> {
-    return this.request('DELETE', `/api/v1/groups/${encodeURIComponent(String(id))}`, query, undefined);
+    return this.request('DELETE', `/api/v1/groups/${encodePathSegment(id)}`, query, undefined);
   }
 
   /**
@@ -8220,7 +8242,7 @@ export class TabGeckoClient {
         updated_at: number;
       })[];
     }> {
-    return this.request('GET', `/api/v1/groups/${encodeURIComponent(String(id))}/accounts`, undefined, undefined);
+    return this.request('GET', `/api/v1/groups/${encodePathSegment(id)}/accounts`, undefined, undefined);
   }
 
   /**
@@ -8247,7 +8269,7 @@ export class TabGeckoClient {
       created_at: number;
       updated_at: number;
     }> {
-    return this.request('POST', `/api/v1/groups/${encodeURIComponent(String(id))}/accounts`, undefined, body);
+    return this.request('POST', `/api/v1/groups/${encodePathSegment(id)}/accounts`, undefined, body);
   }
 
   /**
@@ -8263,7 +8285,7 @@ export class TabGeckoClient {
       created: number;
       skipped: number;
     }> {
-    return this.request('POST', `/api/v1/groups/${encodeURIComponent(String(id))}/accounts/browser-import`, undefined, body);
+    return this.request('POST', `/api/v1/groups/${encodePathSegment(id)}/accounts/browser-import`, undefined, body);
   }
 
   /**
@@ -8284,7 +8306,7 @@ export class TabGeckoClient {
       duplicate_count: number;
       warnings: string[];
     }> {
-    return this.request('POST', `/api/v1/groups/${encodeURIComponent(String(id))}/accounts/browser-import/preview`, undefined, body);
+    return this.request('POST', `/api/v1/groups/${encodePathSegment(id)}/accounts/browser-import/preview`, undefined, body);
   }
 
   /**
@@ -8318,7 +8340,7 @@ export class TabGeckoClient {
       nonce_b64: string;
       ciphertext_b64: string;
     }> {
-    return this.request('POST', `/api/v1/groups/${encodeURIComponent(String(id))}/accounts/export`, undefined, body);
+    return this.request('POST', `/api/v1/groups/${encodePathSegment(id)}/accounts/export`, undefined, body);
   }
 
   /**
@@ -8354,7 +8376,7 @@ export class TabGeckoClient {
       created: number;
       skipped: number;
     }> {
-    return this.request('POST', `/api/v1/groups/${encodeURIComponent(String(id))}/accounts/import`, undefined, body);
+    return this.request('POST', `/api/v1/groups/${encodePathSegment(id)}/accounts/import`, undefined, body);
   }
 
   /**
@@ -8381,7 +8403,7 @@ export class TabGeckoClient {
       created_at: number;
       updated_at: number;
     }> {
-    return this.request('PATCH', `/api/v1/groups/${encodeURIComponent(String(id))}/accounts/${encodeURIComponent(String(accountId))}`, undefined, body);
+    return this.request('PATCH', `/api/v1/groups/${encodePathSegment(id)}/accounts/${encodePathSegment(accountId)}`, undefined, body);
   }
 
   /**
@@ -8390,7 +8412,7 @@ export class TabGeckoClient {
    * `DELETE /api/v1/groups/{id}/accounts/{accountId}`
    */
   deleteGroupsIdAccountsAccountid(id: string, accountId: string): Promise<void> {
-    return this.request('DELETE', `/api/v1/groups/${encodeURIComponent(String(id))}/accounts/${encodeURIComponent(String(accountId))}`, undefined, undefined);
+    return this.request('DELETE', `/api/v1/groups/${encodePathSegment(id)}/accounts/${encodePathSegment(accountId)}`, undefined, undefined);
   }
 
   /**
@@ -8401,7 +8423,7 @@ export class TabGeckoClient {
   getGroupsIdAccountsAccountidPassword(id: string, accountId: string): Promise<{
       password: string;
     }> {
-    return this.request('GET', `/api/v1/groups/${encodeURIComponent(String(id))}/accounts/${encodeURIComponent(String(accountId))}/password`, undefined, undefined);
+    return this.request('GET', `/api/v1/groups/${encodePathSegment(id)}/accounts/${encodePathSegment(accountId)}/password`, undefined, undefined);
   }
 
   /**
@@ -8413,7 +8435,7 @@ export class TabGeckoClient {
       code: string;
       remaining_s: number;
     }> {
-    return this.request('GET', `/api/v1/groups/${encodeURIComponent(String(id))}/accounts/${encodeURIComponent(String(accountId))}/totp`, undefined, undefined);
+    return this.request('GET', `/api/v1/groups/${encodePathSegment(id)}/accounts/${encodePathSegment(accountId)}/totp`, undefined, undefined);
   }
 
   /**
@@ -8424,7 +8446,7 @@ export class TabGeckoClient {
   getGroupsIdBrowserVault(id: string): Promise<{
       enabled: boolean;
     }> {
-    return this.request('GET', `/api/v1/groups/${encodeURIComponent(String(id))}/browser-vault`, undefined, undefined);
+    return this.request('GET', `/api/v1/groups/${encodePathSegment(id)}/browser-vault`, undefined, undefined);
   }
 
   /**
@@ -8437,7 +8459,7 @@ export class TabGeckoClient {
     }): Promise<{
       enabled: boolean;
     }> {
-    return this.request('PUT', `/api/v1/groups/${encodeURIComponent(String(id))}/browser-vault`, undefined, body);
+    return this.request('PUT', `/api/v1/groups/${encodePathSegment(id)}/browser-vault`, undefined, body);
   }
 
   /**
@@ -8497,7 +8519,7 @@ export class TabGeckoClient {
       items_total: number;
       items_truncated: boolean;
     }> {
-    return this.request('GET', `/api/v1/import/competitor/jobs/${encodeURIComponent(String(jobId))}`, query, undefined);
+    return this.request('GET', `/api/v1/import/competitor/jobs/${encodePathSegment(jobId)}`, query, undefined);
   }
 
   /**
@@ -8553,7 +8575,7 @@ export class TabGeckoClient {
       items_total: number;
       items_truncated: boolean;
     }> {
-    return this.request('POST', `/api/v1/import/competitor/jobs/${encodeURIComponent(String(jobId))}/cancel`, undefined, undefined);
+    return this.request('POST', `/api/v1/import/competitor/jobs/${encodePathSegment(jobId)}/cancel`, undefined, undefined);
   }
 
   /**
@@ -8742,7 +8764,7 @@ export class TabGeckoClient {
       expires_at: number;
       resolved_at: number | null;
     }> {
-    return this.request('POST', `/api/v1/input-requests/${encodeURIComponent(String(id))}/answer`, undefined, body);
+    return this.request('POST', `/api/v1/input-requests/${encodePathSegment(id)}/answer`, undefined, body);
   }
 
   /**
@@ -9164,7 +9186,7 @@ export class TabGeckoClient {
       id: string;
       removed: boolean;
     }> {
-    return this.request('DELETE', `/api/v1/kernels/${encodeURIComponent(String(id))}`, undefined, undefined);
+    return this.request('DELETE', `/api/v1/kernels/${encodePathSegment(id)}`, undefined, undefined);
   }
 
   /**
@@ -9239,7 +9261,7 @@ export class TabGeckoClient {
       created_at: number;
       updated_at: number;
     }> {
-    return this.request('PATCH', `/api/v1/mailboxes/${encodeURIComponent(String(id))}`, undefined, body);
+    return this.request('PATCH', `/api/v1/mailboxes/${encodePathSegment(id)}`, undefined, body);
   }
 
   /**
@@ -9251,7 +9273,7 @@ export class TabGeckoClient {
       id: string;
       deleted: true;
     }> {
-    return this.request('DELETE', `/api/v1/mailboxes/${encodeURIComponent(String(id))}`, undefined, undefined);
+    return this.request('DELETE', `/api/v1/mailboxes/${encodePathSegment(id)}`, undefined, undefined);
   }
 
   /**
@@ -9285,7 +9307,7 @@ export class TabGeckoClient {
         links: string[];
       })[];
     }> {
-    return this.request('POST', `/api/v1/mailboxes/${encodeURIComponent(String(id))}/messages`, undefined, body);
+    return this.request('POST', `/api/v1/mailboxes/${encodePathSegment(id)}/messages`, undefined, body);
   }
 
   /**
@@ -9695,7 +9717,7 @@ export class TabGeckoClient {
       created_at: number;
       updated_at: number;
     }> {
-    return this.request('PUT', `/api/v1/profile-templates/${encodeURIComponent(String(id))}`, undefined, body);
+    return this.request('PUT', `/api/v1/profile-templates/${encodePathSegment(id)}`, undefined, body);
   }
 
   /**
@@ -9707,7 +9729,7 @@ export class TabGeckoClient {
       id: string;
       removed: boolean;
     }> {
-    return this.request('DELETE', `/api/v1/profile-templates/${encodeURIComponent(String(id))}`, undefined, undefined);
+    return this.request('DELETE', `/api/v1/profile-templates/${encodePathSegment(id)}`, undefined, undefined);
   }
 
   /**
@@ -9817,7 +9839,7 @@ export class TabGeckoClient {
         updated_at: number;
       };
     }> {
-    return this.request('GET', `/api/v1/profile-views/${encodeURIComponent(String(id))}`, undefined, undefined);
+    return this.request('GET', `/api/v1/profile-views/${encodePathSegment(id)}`, undefined, undefined);
   }
 
   /**
@@ -9875,7 +9897,7 @@ export class TabGeckoClient {
         updated_at: number;
       };
     }> {
-    return this.request('PUT', `/api/v1/profile-views/${encodeURIComponent(String(id))}`, undefined, body);
+    return this.request('PUT', `/api/v1/profile-views/${encodePathSegment(id)}`, undefined, body);
   }
 
   /**
@@ -9888,7 +9910,7 @@ export class TabGeckoClient {
     }): Promise<{
       removed: true;
     }> {
-    return this.request('DELETE', `/api/v1/profile-views/${encodeURIComponent(String(id))}`, query, undefined);
+    return this.request('DELETE', `/api/v1/profile-views/${encodePathSegment(id)}`, query, undefined);
   }
 
   /**
@@ -11121,7 +11143,7 @@ export class TabGeckoClient {
       } | null;
       row_version: number;
     }> {
-    return this.request('GET', `/api/v1/profiles/by-no/${encodeURIComponent(String(no))}`, undefined, undefined);
+    return this.request('GET', `/api/v1/profiles/by-no/${encodePathSegment(no)}`, undefined, undefined);
   }
 
   /**
@@ -11752,7 +11774,7 @@ export class TabGeckoClient {
         updated_at: number;
       })[];
     }> {
-    return this.request('GET', `/api/v1/profiles/${encodeURIComponent(String(id))}`, undefined, undefined);
+    return this.request('GET', `/api/v1/profiles/${encodePathSegment(id)}`, undefined, undefined);
   }
 
   /**
@@ -12050,7 +12072,7 @@ export class TabGeckoClient {
       } | null;
       row_version: number;
     }> {
-    return this.request('PATCH', `/api/v1/profiles/${encodeURIComponent(String(id))}`, query, body);
+    return this.request('PATCH', `/api/v1/profiles/${encodePathSegment(id)}`, query, body);
   }
 
   /**
@@ -12064,7 +12086,7 @@ export class TabGeckoClient {
       id: string;
       state: string;
     }> {
-    return this.request('DELETE', `/api/v1/profiles/${encodeURIComponent(String(id))}`, query, undefined);
+    return this.request('DELETE', `/api/v1/profiles/${encodePathSegment(id)}`, query, undefined);
   }
 
   /**
@@ -12086,7 +12108,7 @@ export class TabGeckoClient {
         updated_at: number;
       })[];
     }> {
-    return this.request('GET', `/api/v1/profiles/${encodeURIComponent(String(id))}/accounts`, undefined, undefined);
+    return this.request('GET', `/api/v1/profiles/${encodePathSegment(id)}/accounts`, undefined, undefined);
   }
 
   /**
@@ -12113,7 +12135,7 @@ export class TabGeckoClient {
       created_at: number;
       updated_at: number;
     }> {
-    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/accounts`, undefined, body);
+    return this.request('POST', `/api/v1/profiles/${encodePathSegment(id)}/accounts`, undefined, body);
   }
 
   /**
@@ -12140,7 +12162,7 @@ export class TabGeckoClient {
       created_at: number;
       updated_at: number;
     }> {
-    return this.request('PATCH', `/api/v1/profiles/${encodeURIComponent(String(id))}/accounts/${encodeURIComponent(String(accountId))}`, undefined, body);
+    return this.request('PATCH', `/api/v1/profiles/${encodePathSegment(id)}/accounts/${encodePathSegment(accountId)}`, undefined, body);
   }
 
   /**
@@ -12149,7 +12171,7 @@ export class TabGeckoClient {
    * `DELETE /api/v1/profiles/{id}/accounts/{accountId}`
    */
   deleteProfilesIdAccountsAccountid(id: string, accountId: string): Promise<void> {
-    return this.request('DELETE', `/api/v1/profiles/${encodeURIComponent(String(id))}/accounts/${encodeURIComponent(String(accountId))}`, undefined, undefined);
+    return this.request('DELETE', `/api/v1/profiles/${encodePathSegment(id)}/accounts/${encodePathSegment(accountId)}`, undefined, undefined);
   }
 
   /**
@@ -12160,7 +12182,7 @@ export class TabGeckoClient {
   getProfilesIdAccountsAccountidPassword(id: string, accountId: string): Promise<{
       password: string;
     }> {
-    return this.request('GET', `/api/v1/profiles/${encodeURIComponent(String(id))}/accounts/${encodeURIComponent(String(accountId))}/password`, undefined, undefined);
+    return this.request('GET', `/api/v1/profiles/${encodePathSegment(id)}/accounts/${encodePathSegment(accountId)}/password`, undefined, undefined);
   }
 
   /**
@@ -12172,7 +12194,7 @@ export class TabGeckoClient {
       code: string;
       remaining_s: number;
     }> {
-    return this.request('GET', `/api/v1/profiles/${encodeURIComponent(String(id))}/accounts/${encodeURIComponent(String(accountId))}/totp`, undefined, undefined);
+    return this.request('GET', `/api/v1/profiles/${encodePathSegment(id)}/accounts/${encodePathSegment(accountId)}/totp`, undefined, undefined);
   }
 
   /**
@@ -12187,7 +12209,7 @@ export class TabGeckoClient {
         folder: null | string;
       })[];
     }> {
-    return this.request('GET', `/api/v1/profiles/${encodeURIComponent(String(id))}/bookmarks`, undefined, undefined);
+    return this.request('GET', `/api/v1/profiles/${encodePathSegment(id)}/bookmarks`, undefined, undefined);
   }
 
   /**
@@ -12210,7 +12232,7 @@ export class TabGeckoClient {
         folder: null | string;
       })[];
     }> {
-    return this.request('PUT', `/api/v1/profiles/${encodeURIComponent(String(id))}/bookmarks`, query, body);
+    return this.request('PUT', `/api/v1/profiles/${encodePathSegment(id)}/bookmarks`, query, body);
   }
 
   /**
@@ -12236,7 +12258,7 @@ export class TabGeckoClient {
       created_at: number;
       updated_at: number;
     }> {
-    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/browser-accounts/capture`, undefined, body);
+    return this.request('POST', `/api/v1/profiles/${encodePathSegment(id)}/browser-accounts/capture`, undefined, body);
   }
 
   /**
@@ -12252,7 +12274,7 @@ export class TabGeckoClient {
     }): Promise<{
       filled: boolean;
     }> {
-    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/browser-accounts/fill`, undefined, body);
+    return this.request('POST', `/api/v1/profiles/${encodePathSegment(id)}/browser-accounts/fill`, undefined, body);
   }
 
   /**
@@ -12279,7 +12301,7 @@ export class TabGeckoClient {
         autocomplete: string;
       }[];
     }> {
-    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/browser-accounts/inspect`, undefined, body);
+    return this.request('POST', `/api/v1/profiles/${encodePathSegment(id)}/browser-accounts/inspect`, undefined, body);
   }
 
   /**
@@ -12294,7 +12316,7 @@ export class TabGeckoClient {
         origin: string;
       }[];
     }> {
-    return this.request('GET', `/api/v1/profiles/${encodeURIComponent(String(id))}/browser-accounts/tabs`, undefined, undefined);
+    return this.request('GET', `/api/v1/profiles/${encodePathSegment(id)}/browser-accounts/tabs`, undefined, undefined);
   }
 
   /**
@@ -12311,7 +12333,7 @@ export class TabGeckoClient {
         depth: number;
       })[];
     }> {
-    return this.request('GET', `/api/v1/profiles/${encodeURIComponent(String(id))}/browser-accounts/tabs/${encodeURIComponent(String(target))}/frames`, undefined, undefined);
+    return this.request('GET', `/api/v1/profiles/${encodePathSegment(id)}/browser-accounts/tabs/${encodePathSegment(target)}/frames`, undefined, undefined);
   }
 
   /**
@@ -12320,7 +12342,7 @@ export class TabGeckoClient {
    * `DELETE /api/v1/profiles/{id}/browser-accounts/{ticket}`
    */
   deleteProfilesIdBrowserAccountsTicket(id: string, ticket: string): Promise<void> {
-    return this.request('DELETE', `/api/v1/profiles/${encodeURIComponent(String(id))}/browser-accounts/${encodeURIComponent(String(ticket))}`, undefined, undefined);
+    return this.request('DELETE', `/api/v1/profiles/${encodePathSegment(id)}/browser-accounts/${encodePathSegment(ticket)}`, undefined, undefined);
   }
 
   /**
@@ -12334,7 +12356,7 @@ export class TabGeckoClient {
     }): Promise<{
       removed: string[];
     }> {
-    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/cache/clear`, undefined, body);
+    return this.request('POST', `/api/v1/profiles/${encodePathSegment(id)}/cache/clear`, undefined, body);
   }
 
   /**
@@ -12369,7 +12391,7 @@ export class TabGeckoClient {
       succeeded: number;
       failed: number;
     }> {
-    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/clone`, query, body);
+    return this.request('POST', `/api/v1/profiles/${encodePathSegment(id)}/clone`, query, body);
   }
 
   /**
@@ -12388,7 +12410,7 @@ export class TabGeckoClient {
       indexed_db: number;
       bytes: number;
     }> {
-    return this.request('GET', `/api/v1/profiles/${encodeURIComponent(String(id))}/cloud-session`, undefined, undefined);
+    return this.request('GET', `/api/v1/profiles/${encodePathSegment(id)}/cloud-session`, undefined, undefined);
   }
 
   /**
@@ -12399,7 +12421,7 @@ export class TabGeckoClient {
   deleteProfilesIdCloudSession(id: string): Promise<{
       ok: true;
     }> {
-    return this.request('DELETE', `/api/v1/profiles/${encodeURIComponent(String(id))}/cloud-session`, undefined, undefined);
+    return this.request('DELETE', `/api/v1/profiles/${encodePathSegment(id)}/cloud-session`, undefined, undefined);
   }
 
   /**
@@ -12440,7 +12462,7 @@ export class TabGeckoClient {
       })[];
       content: string;
     }> {
-    return this.request('GET', `/api/v1/profiles/${encodeURIComponent(String(id))}/cookies`, query, undefined);
+    return this.request('GET', `/api/v1/profiles/${encodePathSegment(id)}/cookies`, query, undefined);
   }
 
   /**
@@ -12479,7 +12501,7 @@ export class TabGeckoClient {
       held_for_start: number;
       pending_reason: null | string;
     }> {
-    return this.request('PUT', `/api/v1/profiles/${encodeURIComponent(String(id))}/cookies`, query, body);
+    return this.request('PUT', `/api/v1/profiles/${encodePathSegment(id)}/cookies`, query, body);
   }
 
   /**
@@ -12493,7 +12515,7 @@ export class TabGeckoClient {
       cleared: boolean;
       access: string;
     }> {
-    return this.request('DELETE', `/api/v1/profiles/${encodeURIComponent(String(id))}/cookies`, query, undefined);
+    return this.request('DELETE', `/api/v1/profiles/${encodePathSegment(id)}/cookies`, query, undefined);
   }
 
   /**
@@ -12531,7 +12553,7 @@ export class TabGeckoClient {
     }): Promise<{
       removed: number;
     }> {
-    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/cookies/remove`, undefined, body);
+    return this.request('POST', `/api/v1/profiles/${encodePathSegment(id)}/cookies/remove`, undefined, body);
   }
 
   /**
@@ -12554,7 +12576,7 @@ export class TabGeckoClient {
         finished_at: number | null;
       })[];
     }> {
-    return this.request('GET', `/api/v1/profiles/${encodeURIComponent(String(id))}/downloads`, undefined, undefined);
+    return this.request('GET', `/api/v1/profiles/${encodePathSegment(id)}/downloads`, undefined, undefined);
   }
 
   /**
@@ -12563,7 +12585,7 @@ export class TabGeckoClient {
    * `GET /api/v1/profiles/{id}/downloads/{downloadId}/content`
    */
   getProfilesIdDownloadsDownloadidContent(id: string, downloadId: string): Promise<ArrayBuffer> {
-    return this.request('GET', `/api/v1/profiles/${encodeURIComponent(String(id))}/downloads/${encodeURIComponent(String(downloadId))}/content`, undefined, undefined, true);
+    return this.request('GET', `/api/v1/profiles/${encodePathSegment(id)}/downloads/${encodePathSegment(downloadId)}/content`, undefined, undefined, true);
   }
 
   /**
@@ -12577,7 +12599,7 @@ export class TabGeckoClient {
       error: string | null;
       busy: boolean;
     }> {
-    return this.request('GET', `/api/v1/profiles/${encodeURIComponent(String(id))}/encryption`, undefined, undefined);
+    return this.request('GET', `/api/v1/profiles/${encodePathSegment(id)}/encryption`, undefined, undefined);
   }
 
   /**
@@ -12595,7 +12617,7 @@ export class TabGeckoClient {
       error: string | null;
       busy: boolean;
     }> {
-    return this.request('PUT', `/api/v1/profiles/${encodeURIComponent(String(id))}/encryption`, query, body);
+    return this.request('PUT', `/api/v1/profiles/${encodePathSegment(id)}/encryption`, query, body);
   }
 
   /**
@@ -12613,7 +12635,7 @@ export class TabGeckoClient {
       error: string | null;
       busy: boolean;
     }> {
-    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/encryption/rotate`, query, body);
+    return this.request('POST', `/api/v1/profiles/${encodePathSegment(id)}/encryption/rotate`, query, body);
   }
 
   /**
@@ -12626,7 +12648,7 @@ export class TabGeckoClient {
     }): Promise<{
       available: boolean;
     }> {
-    return this.request('GET', `/api/v1/profiles/${encodeURIComponent(String(id))}/external-links`, query, undefined);
+    return this.request('GET', `/api/v1/profiles/${encodePathSegment(id)}/external-links`, query, undefined);
   }
 
   /**
@@ -12640,7 +12662,7 @@ export class TabGeckoClient {
     }): Promise<{
       opened: true;
     }> {
-    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/external-links`, undefined, body);
+    return this.request('POST', `/api/v1/profiles/${encodePathSegment(id)}/external-links`, undefined, body);
   }
 
   /**
@@ -12732,7 +12754,7 @@ export class TabGeckoClient {
         } | null;
       };
     }> {
-    return this.request('GET', `/api/v1/profiles/${encodeURIComponent(String(id))}/fingerprint`, undefined, undefined);
+    return this.request('GET', `/api/v1/profiles/${encodePathSegment(id)}/fingerprint`, undefined, undefined);
   }
 
   /**
@@ -12856,7 +12878,7 @@ export class TabGeckoClient {
         } | null;
       };
     }> {
-    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/fingerprint/preview`, undefined, body);
+    return this.request('POST', `/api/v1/profiles/${encodePathSegment(id)}/fingerprint/preview`, undefined, body);
   }
 
   /**
@@ -12881,7 +12903,7 @@ export class TabGeckoClient {
       })[];
       limitations: string[];
     }> {
-    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/fingerprint/report`, undefined, undefined);
+    return this.request('POST', `/api/v1/profiles/${encodePathSegment(id)}/fingerprint/report`, undefined, undefined);
   }
 
   /**
@@ -12904,7 +12926,7 @@ export class TabGeckoClient {
         updated_at: number;
       })[];
     }> {
-    return this.request('GET', `/api/v1/profiles/${encodeURIComponent(String(id))}/group-accounts`, undefined, undefined);
+    return this.request('GET', `/api/v1/profiles/${encodePathSegment(id)}/group-accounts`, undefined, undefined);
   }
 
   /**
@@ -12915,7 +12937,7 @@ export class TabGeckoClient {
   getProfilesIdGroupAccountsAccountidPassword(id: string, accountId: string): Promise<{
       password: string;
     }> {
-    return this.request('GET', `/api/v1/profiles/${encodeURIComponent(String(id))}/group-accounts/${encodeURIComponent(String(accountId))}/password`, undefined, undefined);
+    return this.request('GET', `/api/v1/profiles/${encodePathSegment(id)}/group-accounts/${encodePathSegment(accountId)}/password`, undefined, undefined);
   }
 
   /**
@@ -12927,7 +12949,7 @@ export class TabGeckoClient {
       code: string;
       remaining_s: number;
     }> {
-    return this.request('GET', `/api/v1/profiles/${encodeURIComponent(String(id))}/group-accounts/${encodeURIComponent(String(accountId))}/totp`, undefined, undefined);
+    return this.request('GET', `/api/v1/profiles/${encodePathSegment(id)}/group-accounts/${encodePathSegment(accountId)}/totp`, undefined, undefined);
   }
 
   /**
@@ -12939,7 +12961,7 @@ export class TabGeckoClient {
       profile_id: string;
       state: string;
     }> {
-    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/kill`, undefined, undefined);
+    return this.request('POST', `/api/v1/profiles/${encodePathSegment(id)}/kill`, undefined, undefined);
   }
 
   /**
@@ -12957,7 +12979,7 @@ export class TabGeckoClient {
         expires_at: number;
       }[];
     }> {
-    return this.request('GET', `/api/v1/profiles/${encodeURIComponent(String(id))}/live-links`, undefined, undefined);
+    return this.request('GET', `/api/v1/profiles/${encodePathSegment(id)}/live-links`, undefined, undefined);
   }
 
   /**
@@ -12979,7 +13001,7 @@ export class TabGeckoClient {
       url: string;
       remote_url: string | null;
     }> {
-    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/live-links`, undefined, body);
+    return this.request('POST', `/api/v1/profiles/${encodePathSegment(id)}/live-links`, undefined, body);
   }
 
   /**
@@ -12991,7 +13013,7 @@ export class TabGeckoClient {
       id: string;
       deleted: true;
     }> {
-    return this.request('DELETE', `/api/v1/profiles/${encodeURIComponent(String(id))}/live-links/${encodeURIComponent(String(linkId))}`, undefined, undefined);
+    return this.request('DELETE', `/api/v1/profiles/${encodePathSegment(id)}/live-links/${encodePathSegment(linkId)}`, undefined, undefined);
   }
 
   /**
@@ -13008,7 +13030,7 @@ export class TabGeckoClient {
       written: number;
       mode: "merge" | "replace";
     }> {
-    return this.request('PUT', `/api/v1/profiles/${encodeURIComponent(String(id))}/local-storage`, undefined, body);
+    return this.request('PUT', `/api/v1/profiles/${encodePathSegment(id)}/local-storage`, undefined, body);
   }
 
   /**
@@ -13021,7 +13043,7 @@ export class TabGeckoClient {
     }): Promise<{
       cleared: string[];
     }> {
-    return this.request('DELETE', `/api/v1/profiles/${encodeURIComponent(String(id))}/local-storage`, undefined, body);
+    return this.request('DELETE', `/api/v1/profiles/${encodePathSegment(id)}/local-storage`, undefined, body);
   }
 
   /**
@@ -13040,7 +13062,7 @@ export class TabGeckoClient {
         }[];
       }[];
     }> {
-    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/local-storage/export`, undefined, body);
+    return this.request('POST', `/api/v1/profiles/${encodePathSegment(id)}/local-storage/export`, undefined, body);
   }
 
   /**
@@ -13069,7 +13091,7 @@ export class TabGeckoClient {
       title: string;
       checked_at: number;
     }> {
-    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/login-check`, undefined, body);
+    return this.request('POST', `/api/v1/profiles/${encodePathSegment(id)}/login-check`, undefined, body);
   }
 
   /**
@@ -13083,7 +13105,7 @@ export class TabGeckoClient {
       target_id?: string;
       activated?: boolean;
     }> {
-    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/page/activate`, undefined, body);
+    return this.request('POST', `/api/v1/profiles/${encodePathSegment(id)}/page/activate`, undefined, body);
   }
 
   /**
@@ -13103,7 +13125,7 @@ export class TabGeckoClient {
       status: "pending" | "answered" | "declined" | "expired";
       answer: null | string;
     }> {
-    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/page/ask-user`, undefined, body);
+    return this.request('POST', `/api/v1/profiles/${encodePathSegment(id)}/page/ask-user`, undefined, body);
   }
 
   /**
@@ -13168,7 +13190,7 @@ export class TabGeckoClient {
       manual_review_required?: boolean;
       results: Record<string, unknown>[];
     }> {
-    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/page/batch`, undefined, body);
+    return this.request('POST', `/api/v1/profiles/${encodePathSegment(id)}/page/batch`, undefined, body);
   }
 
   /**
@@ -13188,7 +13210,7 @@ export class TabGeckoClient {
       ref?: string;
       humanized?: boolean;
     }> {
-    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/page/click`, undefined, body);
+    return this.request('POST', `/api/v1/profiles/${encodePathSegment(id)}/page/click`, undefined, body);
   }
 
   /**
@@ -13213,7 +13235,7 @@ export class TabGeckoClient {
       modifiers?: string[];
       humanized?: boolean;
     }> {
-    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/page/click-at`, undefined, body);
+    return this.request('POST', `/api/v1/profiles/${encodePathSegment(id)}/page/click-at`, undefined, body);
   }
 
   /**
@@ -13227,7 +13249,7 @@ export class TabGeckoClient {
       target_id: string;
       closed: boolean;
     }> {
-    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/page/close`, undefined, body);
+    return this.request('POST', `/api/v1/profiles/${encodePathSegment(id)}/page/close`, undefined, body);
   }
 
   /**
@@ -13249,7 +13271,7 @@ export class TabGeckoClient {
       total_buffered?: number;
       messages: Record<string, unknown>[];
     }> {
-    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/page/console-messages`, undefined, body);
+    return this.request('POST', `/api/v1/profiles/${encodePathSegment(id)}/page/console-messages`, undefined, body);
   }
 
   /**
@@ -13268,7 +13290,7 @@ export class TabGeckoClient {
       selector?: string;
       ref?: string;
     }> {
-    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/page/double-click`, undefined, body);
+    return this.request('POST', `/api/v1/profiles/${encodePathSegment(id)}/page/double-click`, undefined, body);
   }
 
   /**
@@ -13286,7 +13308,7 @@ export class TabGeckoClient {
       target_id?: string;
       dragged?: boolean;
     }> {
-    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/page/drag`, undefined, body);
+    return this.request('POST', `/api/v1/profiles/${encodePathSegment(id)}/page/drag`, undefined, body);
   }
 
   /**
@@ -13301,7 +13323,7 @@ export class TabGeckoClient {
       value?: unknown;
       undefined?: boolean;
     }> {
-    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/page/evaluate`, undefined, body);
+    return this.request('POST', `/api/v1/profiles/${encodePathSegment(id)}/page/evaluate`, undefined, body);
   }
 
   /**
@@ -13334,7 +13356,7 @@ export class TabGeckoClient {
       meta?: Record<string, unknown>;
       tables?: unknown[];
     }> {
-    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/page/extract`, undefined, body);
+    return this.request('POST', `/api/v1/profiles/${encodePathSegment(id)}/page/extract`, undefined, body);
   }
 
   /**
@@ -13355,7 +13377,7 @@ export class TabGeckoClient {
       filled: number;
       results: Record<string, unknown>[];
     }> {
-    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/page/fill-form`, undefined, body);
+    return this.request('POST', `/api/v1/profiles/${encodePathSegment(id)}/page/fill-form`, undefined, body);
   }
 
   /**
@@ -13376,7 +13398,7 @@ export class TabGeckoClient {
       count?: number;
       matches: Record<string, unknown>[];
     }> {
-    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/page/find`, undefined, body);
+    return this.request('POST', `/api/v1/profiles/${encodePathSegment(id)}/page/find`, undefined, body);
   }
 
   /**
@@ -13393,7 +13415,7 @@ export class TabGeckoClient {
       handled?: boolean;
       accepted?: boolean;
     }> {
-    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/page/handle-dialog`, undefined, body);
+    return this.request('POST', `/api/v1/profiles/${encodePathSegment(id)}/page/handle-dialog`, undefined, body);
   }
 
   /**
@@ -13410,7 +13432,7 @@ export class TabGeckoClient {
       url?: string;
       title?: string;
     }> {
-    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/page/history`, undefined, body);
+    return this.request('POST', `/api/v1/profiles/${encodePathSegment(id)}/page/history`, undefined, body);
   }
 
   /**
@@ -13429,7 +13451,7 @@ export class TabGeckoClient {
       selector?: string;
       ref?: string;
     }> {
-    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/page/hover`, undefined, body);
+    return this.request('POST', `/api/v1/profiles/${encodePathSegment(id)}/page/hover`, undefined, body);
   }
 
   /**
@@ -13449,7 +13471,7 @@ export class TabGeckoClient {
       truncated: boolean;
       untrusted_wrapped?: boolean;
     }> {
-    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/page/html`, undefined, body);
+    return this.request('POST', `/api/v1/profiles/${encodePathSegment(id)}/page/html`, undefined, body);
   }
 
   /**
@@ -13466,7 +13488,7 @@ export class TabGeckoClient {
       target_id?: string;
       clicked?: boolean;
     }> {
-    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/page/iframe-click`, undefined, body);
+    return this.request('POST', `/api/v1/profiles/${encodePathSegment(id)}/page/iframe-click`, undefined, body);
   }
 
   /**
@@ -13483,7 +13505,7 @@ export class TabGeckoClient {
         url: string;
       }[];
     }> {
-    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/page/list`, undefined, body);
+    return this.request('POST', `/api/v1/profiles/${encodePathSegment(id)}/page/list`, undefined, body);
   }
 
   /**
@@ -13507,7 +13529,7 @@ export class TabGeckoClient {
       password_field_visible: boolean;
       totp_available: boolean;
     }> {
-    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/page/login`, undefined, body);
+    return this.request('POST', `/api/v1/profiles/${encodePathSegment(id)}/page/login`, undefined, body);
   }
 
   /**
@@ -13531,7 +13553,7 @@ export class TabGeckoClient {
         totp_set: boolean;
       })[];
     }> {
-    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/page/login-accounts`, undefined, body);
+    return this.request('POST', `/api/v1/profiles/${encodePathSegment(id)}/page/login-accounts`, undefined, body);
   }
 
   /**
@@ -13548,7 +13570,7 @@ export class TabGeckoClient {
       target_id?: null | string;
       url?: null | string;
     }> {
-    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/page/manual-review`, undefined, body);
+    return this.request('POST', `/api/v1/profiles/${encodePathSegment(id)}/page/manual-review`, undefined, body);
   }
 
   /**
@@ -13566,7 +13588,7 @@ export class TabGeckoClient {
       save_to_workspace?: boolean | string;
       file_path?: string;
     }): Promise<unknown> {
-    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/page/markdown`, undefined, body);
+    return this.request('POST', `/api/v1/profiles/${encodePathSegment(id)}/page/markdown`, undefined, body);
   }
 
   /**
@@ -13583,7 +13605,7 @@ export class TabGeckoClient {
       title: string;
       status?: number;
     }> {
-    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/page/navigate`, undefined, body);
+    return this.request('POST', `/api/v1/profiles/${encodePathSegment(id)}/page/navigate`, undefined, body);
   }
 
   /**
@@ -13612,7 +13634,7 @@ export class TabGeckoClient {
       saved_path?: string;
       har?: Record<string, unknown>;
     }> {
-    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/page/network-record`, undefined, body);
+    return this.request('POST', `/api/v1/profiles/${encodePathSegment(id)}/page/network-record`, undefined, body);
   }
 
   /**
@@ -13635,7 +13657,7 @@ export class TabGeckoClient {
       total_buffered?: number;
       requests: Record<string, unknown>[];
     }> {
-    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/page/network-requests`, undefined, body);
+    return this.request('POST', `/api/v1/profiles/${encodePathSegment(id)}/page/network-requests`, undefined, body);
   }
 
   /**
@@ -13648,7 +13670,7 @@ export class TabGeckoClient {
     }): Promise<{
       target_id: string;
     }> {
-    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/page/open`, undefined, body);
+    return this.request('POST', `/api/v1/profiles/${encodePathSegment(id)}/page/open`, undefined, body);
   }
 
   /**
@@ -13666,7 +13688,7 @@ export class TabGeckoClient {
       page_ranges?: string;
       save_to_workspace?: string;
     }): Promise<unknown> {
-    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/page/pdf`, undefined, body);
+    return this.request('POST', `/api/v1/profiles/${encodePathSegment(id)}/page/pdf`, undefined, body);
   }
 
   /**
@@ -13692,7 +13714,7 @@ export class TabGeckoClient {
         height?: number;
       };
     }> {
-    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/page/pick-element`, undefined, body);
+    return this.request('POST', `/api/v1/profiles/${encodePathSegment(id)}/page/pick-element`, undefined, body);
   }
 
   /**
@@ -13708,7 +13730,7 @@ export class TabGeckoClient {
       key?: string;
       pressed?: string | boolean;
     }> {
-    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/page/press-key`, undefined, body);
+    return this.request('POST', `/api/v1/profiles/${encodePathSegment(id)}/page/press-key`, undefined, body);
   }
 
   /**
@@ -13725,7 +13747,7 @@ export class TabGeckoClient {
       width: number;
       height: number;
     }> {
-    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/page/resize`, undefined, body);
+    return this.request('POST', `/api/v1/profiles/${encodePathSegment(id)}/page/resize`, undefined, body);
   }
 
   /**
@@ -13741,7 +13763,7 @@ export class TabGeckoClient {
       paused?: boolean;
       target_id?: null | string;
     }> {
-    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/page/resume`, undefined, body);
+    return this.request('POST', `/api/v1/profiles/${encodePathSegment(id)}/page/resume`, undefined, body);
   }
 
   /**
@@ -13754,7 +13776,7 @@ export class TabGeckoClient {
       paused: boolean;
       review?: unknown;
     }> {
-    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/page/review-status`, undefined, body);
+    return this.request('POST', `/api/v1/profiles/${encodePathSegment(id)}/page/review-status`, undefined, body);
   }
 
   /**
@@ -13775,7 +13797,7 @@ export class TabGeckoClient {
       data?: string;
       format?: string;
     }> {
-    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/page/screenshot`, undefined, body);
+    return this.request('POST', `/api/v1/profiles/${encodePathSegment(id)}/page/screenshot`, undefined, body);
   }
 
   /**
@@ -13795,7 +13817,7 @@ export class TabGeckoClient {
       y: number;
       humanized?: boolean;
     }> {
-    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/page/scroll`, undefined, body);
+    return this.request('POST', `/api/v1/profiles/${encodePathSegment(id)}/page/scroll`, undefined, body);
   }
 
   /**
@@ -13813,7 +13835,7 @@ export class TabGeckoClient {
       values?: string[];
       selected?: string[];
     }> {
-    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/page/select`, undefined, body);
+    return this.request('POST', `/api/v1/profiles/${encodePathSegment(id)}/page/select`, undefined, body);
   }
 
   /**
@@ -13830,7 +13852,7 @@ export class TabGeckoClient {
       save_to_workspace?: boolean | string;
       file_path?: string;
     }): Promise<unknown> {
-    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/page/snapshot`, undefined, body);
+    return this.request('POST', `/api/v1/profiles/${encodePathSegment(id)}/page/snapshot`, undefined, body);
   }
 
   /**
@@ -13849,7 +13871,7 @@ export class TabGeckoClient {
       save_to_workspace?: boolean | string;
       file_path?: string;
     }): Promise<unknown> {
-    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/page/text`, undefined, body);
+    return this.request('POST', `/api/v1/profiles/${encodePathSegment(id)}/page/text`, undefined, body);
   }
 
   /**
@@ -13872,7 +13894,7 @@ export class TabGeckoClient {
       ref?: string;
       humanized?: boolean;
     }> {
-    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/page/type`, undefined, body);
+    return this.request('POST', `/api/v1/profiles/${encodePathSegment(id)}/page/type`, undefined, body);
   }
 
   /**
@@ -13896,7 +13918,7 @@ export class TabGeckoClient {
       uploaded?: number;
       files?: string[];
     }> {
-    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/page/upload`, undefined, body);
+    return this.request('POST', `/api/v1/profiles/${encodePathSegment(id)}/page/upload`, undefined, body);
   }
 
   /**
@@ -13916,7 +13938,7 @@ export class TabGeckoClient {
       text?: string;
       elapsed_ms?: number;
     }> {
-    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/page/wait-for`, undefined, body);
+    return this.request('POST', `/api/v1/profiles/${encodePathSegment(id)}/page/wait-for`, undefined, body);
   }
 
   /**
@@ -13941,7 +13963,7 @@ export class TabGeckoClient {
       finished_at?: null | number;
       saved_path?: string;
     }> {
-    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/page/wait-for-download`, undefined, body);
+    return this.request('POST', `/api/v1/profiles/${encodePathSegment(id)}/page/wait-for-download`, undefined, body);
   }
 
   /**
@@ -13958,7 +13980,7 @@ export class TabGeckoClient {
         url: string;
       }[];
     }> {
-    return this.request('GET', `/api/v1/profiles/${encodeURIComponent(String(id))}/pages`, undefined, undefined);
+    return this.request('GET', `/api/v1/profiles/${encodePathSegment(id)}/pages`, undefined, undefined);
   }
 
   /**
@@ -13976,7 +13998,7 @@ export class TabGeckoClient {
         last_used_at: number | null;
       })[];
     }> {
-    return this.request('GET', `/api/v1/profiles/${encodeURIComponent(String(id))}/passkeys`, undefined, undefined);
+    return this.request('GET', `/api/v1/profiles/${encodePathSegment(id)}/passkeys`, undefined, undefined);
   }
 
   /**
@@ -13985,7 +14007,7 @@ export class TabGeckoClient {
    * `DELETE /api/v1/profiles/{id}/passkeys/{passkeyId}`
    */
   deleteProfilesIdPasskeysPasskeyid(id: string, passkeyId: string): Promise<void> {
-    return this.request('DELETE', `/api/v1/profiles/${encodeURIComponent(String(id))}/passkeys/${encodeURIComponent(String(passkeyId))}`, undefined, undefined);
+    return this.request('DELETE', `/api/v1/profiles/${encodePathSegment(id)}/passkeys/${encodePathSegment(passkeyId)}`, undefined, undefined);
   }
 
   /**
@@ -14028,7 +14050,7 @@ export class TabGeckoClient {
       credentials_redacted?: boolean;
       credentialsRedacted?: boolean;
     }> {
-    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/proxy/test`, query, body);
+    return this.request('POST', `/api/v1/profiles/${encodePathSegment(id)}/proxy/test`, query, body);
   }
 
   /**
@@ -14117,7 +14139,7 @@ export class TabGeckoClient {
         error_code?: string;
       };
     }> {
-    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/restart`, undefined, body);
+    return this.request('POST', `/api/v1/profiles/${encodePathSegment(id)}/restart`, undefined, body);
   }
 
   /**
@@ -14165,7 +14187,7 @@ export class TabGeckoClient {
         failures: number;
       } | null;
     }> {
-    return this.request('GET', `/api/v1/profiles/${encodeURIComponent(String(id))}/runtime`, undefined, undefined);
+    return this.request('GET', `/api/v1/profiles/${encodePathSegment(id)}/runtime`, undefined, undefined);
   }
 
   /**
@@ -14208,7 +14230,7 @@ export class TabGeckoClient {
       duration_ms: number;
       switched_at: number;
     }> {
-    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/runtime/proxy`, undefined, body);
+    return this.request('POST', `/api/v1/profiles/${encodePathSegment(id)}/runtime/proxy`, undefined, body);
   }
 
   /**
@@ -14226,7 +14248,7 @@ export class TabGeckoClient {
       previous_country: null | string;
       closed_connections: number;
     }> {
-    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/runtime/proxy/apply`, undefined, body);
+    return this.request('POST', `/api/v1/profiles/${encodePathSegment(id)}/runtime/proxy/apply`, undefined, body);
   }
 
   /**
@@ -14241,7 +14263,7 @@ export class TabGeckoClient {
       typed: number;
       duration_ms: number;
     }> {
-    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/runtime/type`, undefined, body);
+    return this.request('POST', `/api/v1/profiles/${encodePathSegment(id)}/runtime/type`, undefined, body);
   }
 
   /**
@@ -14252,7 +14274,7 @@ export class TabGeckoClient {
   deleteProfilesIdRuntimeType(id: string): Promise<{
       cancelled: boolean;
     }> {
-    return this.request('DELETE', `/api/v1/profiles/${encodeURIComponent(String(id))}/runtime/type`, undefined, undefined);
+    return this.request('DELETE', `/api/v1/profiles/${encodePathSegment(id)}/runtime/type`, undefined, undefined);
   }
 
   /**
@@ -14267,7 +14289,7 @@ export class TabGeckoClient {
       account: string;
       typed: number;
     }> {
-    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/runtime/type-code`, undefined, body);
+    return this.request('POST', `/api/v1/profiles/${encodePathSegment(id)}/runtime/type-code`, undefined, body);
   }
 
   /**
@@ -14291,7 +14313,7 @@ export class TabGeckoClient {
         reason: "unavailable" | "origin_changed" | "storage_unavailable";
       })[];
     }> {
-    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/session-storage/export`, undefined, body);
+    return this.request('POST', `/api/v1/profiles/${encodePathSegment(id)}/session-storage/export`, undefined, body);
   }
 
   /**
@@ -14311,7 +14333,7 @@ export class TabGeckoClient {
         exists: boolean;
       }[];
     }> {
-    return this.request('GET', `/api/v1/profiles/${encodeURIComponent(String(id))}/snapshots`, undefined, undefined);
+    return this.request('GET', `/api/v1/profiles/${encodePathSegment(id)}/snapshots`, undefined, undefined);
   }
 
   /**
@@ -14331,7 +14353,7 @@ export class TabGeckoClient {
       created_at: number;
       exists: boolean;
     }> {
-    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/snapshots`, query, undefined);
+    return this.request('POST', `/api/v1/profiles/${encodePathSegment(id)}/snapshots`, query, undefined);
   }
 
   /**
@@ -14345,7 +14367,7 @@ export class TabGeckoClient {
       id: string;
       removed: boolean;
     }> {
-    return this.request('DELETE', `/api/v1/profiles/${encodeURIComponent(String(id))}/snapshots/${encodeURIComponent(String(snapshotId))}`, query, undefined);
+    return this.request('DELETE', `/api/v1/profiles/${encodePathSegment(id)}/snapshots/${encodePathSegment(snapshotId)}`, query, undefined);
   }
 
   /**
@@ -14377,7 +14399,7 @@ export class TabGeckoClient {
         exists: boolean;
       };
     }> {
-    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/snapshots/${encodeURIComponent(String(snapshotId))}/restore`, query, undefined);
+    return this.request('POST', `/api/v1/profiles/${encodePathSegment(id)}/snapshots/${encodePathSegment(snapshotId)}/restore`, query, undefined);
   }
 
   /**
@@ -14465,7 +14487,7 @@ export class TabGeckoClient {
         error_code?: string;
       };
     }> {
-    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/start`, undefined, body);
+    return this.request('POST', `/api/v1/profiles/${encodePathSegment(id)}/start`, undefined, body);
   }
 
   /**
@@ -14480,7 +14502,7 @@ export class TabGeckoClient {
       profile_id: string;
       state: string;
     }> {
-    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/stop`, undefined, body);
+    return this.request('POST', `/api/v1/profiles/${encodePathSegment(id)}/stop`, undefined, body);
   }
 
   /**
@@ -14509,7 +14531,7 @@ export class TabGeckoClient {
         }[];
       }[];
     }> {
-    return this.request('GET', `/api/v1/profiles/${encodeURIComponent(String(id))}/storage-state`, query, undefined);
+    return this.request('GET', `/api/v1/profiles/${encodePathSegment(id)}/storage-state`, query, undefined);
   }
 
   /**
@@ -14548,7 +14570,7 @@ export class TabGeckoClient {
       origins_imported: number;
       local_storage_entries: number;
     }> {
-    return this.request('PUT', `/api/v1/profiles/${encodeURIComponent(String(id))}/storage-state`, query, body);
+    return this.request('PUT', `/api/v1/profiles/${encodePathSegment(id)}/storage-state`, query, body);
   }
 
   /**
@@ -14581,7 +14603,7 @@ export class TabGeckoClient {
         status: number;
       }[];
     }> {
-    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/web-request`, undefined, body);
+    return this.request('POST', `/api/v1/profiles/${encodePathSegment(id)}/web-request`, undefined, body);
   }
 
   /**
@@ -14611,7 +14633,7 @@ export class TabGeckoClient {
         value_type?: string;
       })[];
     }> {
-    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/website-storage/export`, undefined, body);
+    return this.request('POST', `/api/v1/profiles/${encodePathSegment(id)}/website-storage/export`, undefined, body);
   }
 
   /**
@@ -14632,7 +14654,7 @@ export class TabGeckoClient {
       reason: string | null;
       records?: number;
     }> {
-    return this.request('POST', `/api/v1/profiles/${encodeURIComponent(String(id))}/website-storage/indexeddb/import`, query, body);
+    return this.request('POST', `/api/v1/profiles/${encodePathSegment(id)}/website-storage/indexeddb/import`, query, body);
   }
 
   /**
@@ -15294,7 +15316,7 @@ export class TabGeckoClient {
       credentials_redacted?: boolean;
       credentialsRedacted?: boolean;
     }> {
-    return this.request('GET', `/api/v1/proxies/${encodeURIComponent(String(id))}`, undefined, undefined);
+    return this.request('GET', `/api/v1/proxies/${encodePathSegment(id)}`, undefined, undefined);
   }
 
   /**
@@ -15377,7 +15399,7 @@ export class TabGeckoClient {
       credentials_redacted?: boolean;
       credentialsRedacted?: boolean;
     }> {
-    return this.request('PATCH', `/api/v1/proxies/${encodeURIComponent(String(id))}`, undefined, body);
+    return this.request('PATCH', `/api/v1/proxies/${encodePathSegment(id)}`, undefined, body);
   }
 
   /**
@@ -15403,7 +15425,7 @@ export class TabGeckoClient {
       succeeded: number;
       failed: number;
     }> {
-    return this.request('DELETE', `/api/v1/proxies/${encodeURIComponent(String(id))}`, query, undefined);
+    return this.request('DELETE', `/api/v1/proxies/${encodePathSegment(id)}`, query, undefined);
   }
 
   /**
@@ -15422,7 +15444,7 @@ export class TabGeckoClient {
       attempts: number;
       next_allowed_at: number;
     }> {
-    return this.request('POST', `/api/v1/proxies/${encodeURIComponent(String(id))}/change-ip`, query, undefined);
+    return this.request('POST', `/api/v1/proxies/${encodePathSegment(id)}/change-ip`, query, undefined);
   }
 
   /**
@@ -15433,7 +15455,7 @@ export class TabGeckoClient {
   getProxiesIdPassword(id: string): Promise<{
       password: string;
     }> {
-    return this.request('GET', `/api/v1/proxies/${encodeURIComponent(String(id))}/password`, undefined, undefined);
+    return this.request('GET', `/api/v1/proxies/${encodePathSegment(id)}/password`, undefined, undefined);
   }
 
   /**
@@ -15478,7 +15500,7 @@ export class TabGeckoClient {
       credentials_redacted?: boolean;
       credentialsRedacted?: boolean;
     }> {
-    return this.request('POST', `/api/v1/proxies/${encodeURIComponent(String(id))}/test`, query, body);
+    return this.request('POST', `/api/v1/proxies/${encodePathSegment(id)}/test`, query, body);
   }
 
   /**
@@ -15568,7 +15590,7 @@ export class TabGeckoClient {
       updated_at: null | number;
       is_default: boolean;
     }> {
-    return this.request('PATCH', `/api/v1/proxy-groups/${encodeURIComponent(String(id))}`, undefined, body);
+    return this.request('PATCH', `/api/v1/proxy-groups/${encodePathSegment(id)}`, undefined, body);
   }
 
   /**
@@ -15579,7 +15601,7 @@ export class TabGeckoClient {
   deleteProxyGroupsId(id: string): Promise<{
       moved: number;
     }> {
-    return this.request('DELETE', `/api/v1/proxy-groups/${encodeURIComponent(String(id))}`, undefined, undefined);
+    return this.request('DELETE', `/api/v1/proxy-groups/${encodePathSegment(id)}`, undefined, undefined);
   }
 
   /**
@@ -16136,7 +16158,7 @@ export class TabGeckoClient {
   deleteRuntimeOnceId(id: string): Promise<{
       ok: true;
     }> {
-    return this.request('DELETE', `/api/v1/runtime/once/${encodeURIComponent(String(id))}`, undefined, undefined);
+    return this.request('DELETE', `/api/v1/runtime/once/${encodePathSegment(id)}`, undefined, undefined);
   }
 
   /**
@@ -16300,7 +16322,7 @@ export class TabGeckoClient {
       };
       running: boolean;
     }> {
-    return this.request('POST', `/api/v1/runtime/once/${encodeURIComponent(String(id))}/promote`, undefined, body);
+    return this.request('POST', `/api/v1/runtime/once/${encodePathSegment(id)}/promote`, undefined, body);
   }
 
   /**
@@ -16652,7 +16674,7 @@ export class TabGeckoClient {
       profile_count: number;
       created_at: number;
     }> {
-    return this.request('PATCH', `/api/v1/statuses/${encodeURIComponent(String(id))}`, undefined, body);
+    return this.request('PATCH', `/api/v1/statuses/${encodePathSegment(id)}`, undefined, body);
   }
 
   /**
@@ -16661,7 +16683,7 @@ export class TabGeckoClient {
    * `DELETE /api/v1/statuses/{id}`
    */
   deleteStatusesId(id: string): Promise<void> {
-    return this.request('DELETE', `/api/v1/statuses/${encodeURIComponent(String(id))}`, undefined, undefined);
+    return this.request('DELETE', `/api/v1/statuses/${encodePathSegment(id)}`, undefined, undefined);
   }
 
   /**
@@ -16876,7 +16898,7 @@ export class TabGeckoClient {
       lines: number;
       truncated: boolean;
     }> {
-    return this.request('GET', `/api/v1/system/logs/${encodeURIComponent(String(stream))}/${encodeURIComponent(String(file))}`, undefined, undefined);
+    return this.request('GET', `/api/v1/system/logs/${encodePathSegment(stream)}/${encodePathSegment(file)}`, undefined, undefined);
   }
 
   /**
@@ -16958,7 +16980,7 @@ export class TabGeckoClient {
       created_at: number;
       updated_at: number;
     }> {
-    return this.request('PATCH', `/api/v1/tags/${encodeURIComponent(String(id))}`, undefined, body);
+    return this.request('PATCH', `/api/v1/tags/${encodePathSegment(id)}`, undefined, body);
   }
 
   /**
@@ -16967,7 +16989,7 @@ export class TabGeckoClient {
    * `DELETE /api/v1/tags/{id}`
    */
   deleteTagsId(id: string): Promise<void> {
-    return this.request('DELETE', `/api/v1/tags/${encodeURIComponent(String(id))}`, undefined, undefined);
+    return this.request('DELETE', `/api/v1/tags/${encodePathSegment(id)}`, undefined, undefined);
   }
 
   /**
@@ -17557,7 +17579,7 @@ export class TabGeckoClient {
         pushed: number;
       };
     }> {
-    return this.request('PUT', `/api/v1/team/extension-templates/${encodeURIComponent(String(id))}`, undefined, body);
+    return this.request('PUT', `/api/v1/team/extension-templates/${encodePathSegment(id)}`, undefined, body);
   }
 
   /**
@@ -17601,7 +17623,7 @@ export class TabGeckoClient {
         pushed: number;
       };
     }> {
-    return this.request('DELETE', `/api/v1/team/extension-templates/${encodeURIComponent(String(id))}`, query, undefined);
+    return this.request('DELETE', `/api/v1/team/extension-templates/${encodePathSegment(id)}`, query, undefined);
   }
 
   /**
@@ -17615,7 +17637,7 @@ export class TabGeckoClient {
     }): Promise<{
       ok: true;
     }> {
-    return this.request('PUT', `/api/v1/team/group-sync/${encodeURIComponent(String(id))}`, undefined, body);
+    return this.request('PUT', `/api/v1/team/group-sync/${encodePathSegment(id)}`, undefined, body);
   }
 
   /**
@@ -17660,7 +17682,7 @@ export class TabGeckoClient {
   deleteTeamGroupVaultsSyncId(id: string): Promise<{
       ok: true;
     }> {
-    return this.request('DELETE', `/api/v1/team/group-vaults/sync/${encodeURIComponent(String(id))}`, undefined, undefined);
+    return this.request('DELETE', `/api/v1/team/group-vaults/sync/${encodePathSegment(id)}`, undefined, undefined);
   }
 
   /**
@@ -17680,7 +17702,7 @@ export class TabGeckoClient {
       skipped: number;
       version: number;
     }> {
-    return this.request('POST', `/api/v1/team/group-vaults/${encodeURIComponent(String(id))}/import`, undefined, body);
+    return this.request('POST', `/api/v1/team/group-vaults/${encodePathSegment(id)}/import`, undefined, body);
   }
 
   /**
@@ -17701,7 +17723,7 @@ export class TabGeckoClient {
       updated_at: number;
       member_id: string;
     }> {
-    return this.request('POST', `/api/v1/team/group-vaults/${encodeURIComponent(String(id))}/publish`, undefined, body);
+    return this.request('POST', `/api/v1/team/group-vaults/${encodePathSegment(id)}/publish`, undefined, body);
   }
 
   /**
@@ -17719,7 +17741,7 @@ export class TabGeckoClient {
         principal_id?: string;
       })[];
     }> {
-    return this.request('GET', `/api/v1/team/group-vaults/${encodeURIComponent(String(id))}/recipients`, undefined, undefined);
+    return this.request('GET', `/api/v1/team/group-vaults/${encodePathSegment(id)}/recipients`, undefined, undefined);
   }
 
   /**
@@ -17733,7 +17755,7 @@ export class TabGeckoClient {
     }): Promise<{
       ok: true;
     }> {
-    return this.request('POST', `/api/v1/team/group-vaults/${encodeURIComponent(String(id))}/remove`, undefined, body);
+    return this.request('POST', `/api/v1/team/group-vaults/${encodePathSegment(id)}/remove`, undefined, body);
   }
 
   /**
@@ -17806,7 +17828,7 @@ export class TabGeckoClient {
       can_cancel: boolean;
       can_retry: boolean;
     }> {
-    return this.request('GET', `/api/v1/team/handovers/${encodeURIComponent(String(id))}`, undefined, undefined);
+    return this.request('GET', `/api/v1/team/handovers/${encodePathSegment(id)}`, undefined, undefined);
   }
 
   /**
@@ -17881,7 +17903,7 @@ export class TabGeckoClient {
       can_cancel: boolean;
       can_retry: boolean;
     }> {
-    return this.request('POST', `/api/v1/team/handovers/${encodeURIComponent(String(id))}/approve`, undefined, body);
+    return this.request('POST', `/api/v1/team/handovers/${encodePathSegment(id)}/approve`, undefined, body);
   }
 
   /**
@@ -17954,7 +17976,7 @@ export class TabGeckoClient {
       can_cancel: boolean;
       can_retry: boolean;
     }> {
-    return this.request('POST', `/api/v1/team/handovers/${encodeURIComponent(String(id))}/cancel`, undefined, undefined);
+    return this.request('POST', `/api/v1/team/handovers/${encodePathSegment(id)}/cancel`, undefined, undefined);
   }
 
   /**
@@ -18027,7 +18049,7 @@ export class TabGeckoClient {
       can_cancel: boolean;
       can_retry: boolean;
     }> {
-    return this.request('POST', `/api/v1/team/handovers/${encodeURIComponent(String(id))}/retry`, undefined, body);
+    return this.request('POST', `/api/v1/team/handovers/${encodePathSegment(id)}/retry`, undefined, body);
   }
 
   /**
@@ -18247,7 +18269,7 @@ export class TabGeckoClient {
         started_at: number;
       } | null;
     }> {
-    return this.request('POST', `/api/v1/team/hosted/profiles/${encodeURIComponent(String(id))}/start`, undefined, undefined);
+    return this.request('POST', `/api/v1/team/hosted/profiles/${encodePathSegment(id)}/start`, undefined, undefined);
   }
 
   /**
@@ -18258,7 +18280,7 @@ export class TabGeckoClient {
   postTeamHostedProfilesIdStop(id: string): Promise<{
       ok: true;
     }> {
-    return this.request('POST', `/api/v1/team/hosted/profiles/${encodeURIComponent(String(id))}/stop`, undefined, undefined);
+    return this.request('POST', `/api/v1/team/hosted/profiles/${encodePathSegment(id)}/stop`, undefined, undefined);
   }
 
   /**
@@ -18343,7 +18365,7 @@ export class TabGeckoClient {
   deleteTeamMembersId(id: string): Promise<{
       ok: true;
     }> {
-    return this.request('DELETE', `/api/v1/team/members/${encodeURIComponent(String(id))}`, undefined, undefined);
+    return this.request('DELETE', `/api/v1/team/members/${encodePathSegment(id)}`, undefined, undefined);
   }
 
   /**
@@ -18356,7 +18378,7 @@ export class TabGeckoClient {
     }): Promise<{
       group_id: string | null;
     }> {
-    return this.request('PUT', `/api/v1/team/members/${encodeURIComponent(String(id))}/permission-group`, undefined, body);
+    return this.request('PUT', `/api/v1/team/members/${encodePathSegment(id)}/permission-group`, undefined, body);
   }
 
   /**
@@ -18373,7 +18395,7 @@ export class TabGeckoClient {
       public_key: string;
       principal_id?: string;
     }> {
-    return this.request('PUT', `/api/v1/team/members/${encodeURIComponent(String(id))}/role`, undefined, body);
+    return this.request('PUT', `/api/v1/team/members/${encodePathSegment(id)}/role`, undefined, body);
   }
 
   /**
@@ -18417,7 +18439,7 @@ export class TabGeckoClient {
   deleteTeamPendingSharesId(id: string): Promise<{
       ok: true;
     }> {
-    return this.request('DELETE', `/api/v1/team/pending-shares/${encodeURIComponent(String(id))}`, undefined, undefined);
+    return this.request('DELETE', `/api/v1/team/pending-shares/${encodePathSegment(id)}`, undefined, undefined);
   }
 
   /**
@@ -18467,7 +18489,7 @@ export class TabGeckoClient {
       permissions: ("profiles:read" | "profiles:create" | "profiles:publish" | "profiles:hosted" | "profiles:takeover" | "profiles:delete" | "profiles:history_delete" | "workflows:share" | "members:manage" | "vaults:read" | "vaults:publish" | "vaults:delete")[];
       members: number;
     }> {
-    return this.request('PUT', `/api/v1/team/permission-groups/${encodeURIComponent(String(id))}`, undefined, body);
+    return this.request('PUT', `/api/v1/team/permission-groups/${encodePathSegment(id)}`, undefined, body);
   }
 
   /**
@@ -18478,7 +18500,7 @@ export class TabGeckoClient {
   deleteTeamPermissionGroupsId(id: string): Promise<{
       ok: true;
     }> {
-    return this.request('DELETE', `/api/v1/team/permission-groups/${encodeURIComponent(String(id))}`, undefined, undefined);
+    return this.request('DELETE', `/api/v1/team/permission-groups/${encodePathSegment(id)}`, undefined, undefined);
   }
 
   /**
@@ -18528,7 +18550,7 @@ export class TabGeckoClient {
       member_ids: string[] | null;
       profiles: number;
     }> {
-    return this.request('PUT', `/api/v1/team/profile-groups/${encodeURIComponent(String(id))}`, undefined, body);
+    return this.request('PUT', `/api/v1/team/profile-groups/${encodePathSegment(id)}`, undefined, body);
   }
 
   /**
@@ -18539,7 +18561,7 @@ export class TabGeckoClient {
   deleteTeamProfileGroupsId(id: string): Promise<{
       ok: true;
     }> {
-    return this.request('DELETE', `/api/v1/team/profile-groups/${encodeURIComponent(String(id))}`, undefined, undefined);
+    return this.request('DELETE', `/api/v1/team/profile-groups/${encodePathSegment(id)}`, undefined, undefined);
   }
 
   /**
@@ -18651,7 +18673,7 @@ export class TabGeckoClient {
       ok: true;
       pending_bytes: number;
     }> {
-    return this.request('DELETE', `/api/v1/team/profiles/${encodeURIComponent(String(id))}`, undefined, undefined);
+    return this.request('DELETE', `/api/v1/team/profiles/${encodePathSegment(id)}`, undefined, undefined);
   }
 
   /**
@@ -18663,7 +18685,7 @@ export class TabGeckoClient {
       member_ids: string[] | null;
       group_id: string | null;
     }> {
-    return this.request('GET', `/api/v1/team/profiles/${encodeURIComponent(String(id))}/access`, undefined, undefined);
+    return this.request('GET', `/api/v1/team/profiles/${encodePathSegment(id)}/access`, undefined, undefined);
   }
 
   /**
@@ -18679,7 +18701,7 @@ export class TabGeckoClient {
       member_ids: string[] | null;
       group_id: string | null;
     }> {
-    return this.request('PUT', `/api/v1/team/profiles/${encodeURIComponent(String(id))}/access`, undefined, body);
+    return this.request('PUT', `/api/v1/team/profiles/${encodePathSegment(id)}/access`, undefined, body);
   }
 
   /**
@@ -18696,7 +18718,7 @@ export class TabGeckoClient {
       areas: ("cookies" | "browser_data" | "profile_settings" | "credentials")[];
       partial: boolean;
     }> {
-    return this.request('POST', `/api/v1/team/profiles/${encodeURIComponent(String(id))}/apply`, undefined, body);
+    return this.request('POST', `/api/v1/team/profiles/${encodePathSegment(id)}/apply`, undefined, body);
   }
 
   /**
@@ -18711,7 +18733,7 @@ export class TabGeckoClient {
     }): Promise<{
       ok: true;
     }> {
-    return this.request('POST', `/api/v1/team/profiles/${encodeURIComponent(String(id))}/discard`, undefined, body);
+    return this.request('POST', `/api/v1/team/profiles/${encodePathSegment(id)}/discard`, undefined, body);
   }
 
   /**
@@ -18725,7 +18747,7 @@ export class TabGeckoClient {
       profile_id: string;
       version: number;
     }> {
-    return this.request('POST', `/api/v1/team/profiles/${encodeURIComponent(String(id))}/download`, undefined, body);
+    return this.request('POST', `/api/v1/team/profiles/${encodePathSegment(id)}/download`, undefined, body);
   }
 
   /**
@@ -18805,7 +18827,7 @@ export class TabGeckoClient {
       can_cancel: boolean;
       can_retry: boolean;
     }> {
-    return this.request('POST', `/api/v1/team/profiles/${encodeURIComponent(String(id))}/handover`, undefined, body);
+    return this.request('POST', `/api/v1/team/profiles/${encodePathSegment(id)}/handover`, undefined, body);
   }
 
   /**
@@ -18896,7 +18918,7 @@ export class TabGeckoClient {
         expires_at: number;
       } | null;
     }> {
-    return this.request('GET', `/api/v1/team/profiles/${encodeURIComponent(String(id))}/lease`, undefined, undefined);
+    return this.request('GET', `/api/v1/team/profiles/${encodePathSegment(id)}/lease`, undefined, undefined);
   }
 
   /**
@@ -18913,7 +18935,7 @@ export class TabGeckoClient {
       id: string;
       version: number;
     }> {
-    return this.request('POST', `/api/v1/team/profiles/${encodeURIComponent(String(id))}/publish`, undefined, body);
+    return this.request('POST', `/api/v1/team/profiles/${encodePathSegment(id)}/publish`, undefined, body);
   }
 
   /**
@@ -18929,7 +18951,7 @@ export class TabGeckoClient {
       id: string;
       mode: "transfer" | "share";
     }> {
-    return this.request('POST', `/api/v1/team/profiles/${encodeURIComponent(String(id))}/transfer`, undefined, body);
+    return this.request('POST', `/api/v1/team/profiles/${encodePathSegment(id)}/transfer`, undefined, body);
   }
 
   /**
@@ -18954,7 +18976,7 @@ export class TabGeckoClient {
         protected: boolean;
       })[];
     }> {
-    return this.request('GET', `/api/v1/team/profiles/${encodeURIComponent(String(id))}/transfer-comparison`, query, undefined);
+    return this.request('GET', `/api/v1/team/profiles/${encodePathSegment(id)}/transfer-comparison`, query, undefined);
   }
 
   /**
@@ -18980,7 +19002,7 @@ export class TabGeckoClient {
       reason: string | null;
       fields: string[];
     }> {
-    return this.request('GET', `/api/v1/team/profiles/${encodeURIComponent(String(id))}/transfer-preview`, query, undefined);
+    return this.request('GET', `/api/v1/team/profiles/${encodePathSegment(id)}/transfer-preview`, query, undefined);
   }
 
   /**
@@ -18991,7 +19013,7 @@ export class TabGeckoClient {
   postTeamProfilesIdTransferCancel(id: string): Promise<{
       ok: true;
     }> {
-    return this.request('POST', `/api/v1/team/profiles/${encodeURIComponent(String(id))}/transfer/cancel`, undefined, undefined);
+    return this.request('POST', `/api/v1/team/profiles/${encodePathSegment(id)}/transfer/cancel`, undefined, undefined);
   }
 
   /**
@@ -19002,7 +19024,7 @@ export class TabGeckoClient {
   postTeamProfilesIdTransferKeepLocal(id: string): Promise<{
       ok: true;
     }> {
-    return this.request('POST', `/api/v1/team/profiles/${encodeURIComponent(String(id))}/transfer/keep-local`, undefined, undefined);
+    return this.request('POST', `/api/v1/team/profiles/${encodePathSegment(id)}/transfer/keep-local`, undefined, undefined);
   }
 
   /**
@@ -19013,7 +19035,7 @@ export class TabGeckoClient {
   postTeamProfilesIdUnlink(id: string): Promise<{
       ok: true;
     }> {
-    return this.request('POST', `/api/v1/team/profiles/${encodeURIComponent(String(id))}/unlink`, undefined, undefined);
+    return this.request('POST', `/api/v1/team/profiles/${encodePathSegment(id)}/unlink`, undefined, undefined);
   }
 
   /**
@@ -19118,7 +19140,7 @@ export class TabGeckoClient {
       })[];
       next_before: number | null;
     }> {
-    return this.request('GET', `/api/v1/team/profiles/${encodeURIComponent(String(id))}/versions`, query, undefined);
+    return this.request('GET', `/api/v1/team/profiles/${encodePathSegment(id)}/versions`, query, undefined);
   }
 
   /**
@@ -19132,7 +19154,7 @@ export class TabGeckoClient {
       ok: true;
       pending_bytes: number;
     }> {
-    return this.request('DELETE', `/api/v1/team/profiles/${encodeURIComponent(String(id))}/versions`, query, undefined);
+    return this.request('DELETE', `/api/v1/team/profiles/${encodePathSegment(id)}/versions`, query, undefined);
   }
 
   /**
@@ -19144,7 +19166,7 @@ export class TabGeckoClient {
       ok: true;
       pending_bytes: number;
     }> {
-    return this.request('DELETE', `/api/v1/team/profiles/${encodeURIComponent(String(id))}/versions/${encodeURIComponent(String(version))}`, undefined, undefined);
+    return this.request('DELETE', `/api/v1/team/profiles/${encodePathSegment(id)}/versions/${encodePathSegment(version)}`, undefined, undefined);
   }
 
   /**
@@ -19156,7 +19178,7 @@ export class TabGeckoClient {
       profile_id: string;
       version: number;
     }> {
-    return this.request('POST', `/api/v1/team/profiles/${encodeURIComponent(String(id))}/versions/${encodeURIComponent(String(version))}/download`, undefined, undefined);
+    return this.request('POST', `/api/v1/team/profiles/${encodePathSegment(id)}/versions/${encodePathSegment(version)}/download`, undefined, undefined);
   }
 
   /**
@@ -19173,7 +19195,7 @@ export class TabGeckoClient {
       published: boolean;
       error: string | null;
     }> {
-    return this.request('POST', `/api/v1/team/profiles/${encodeURIComponent(String(id))}/versions/${encodeURIComponent(String(version))}/restore`, undefined, body);
+    return this.request('POST', `/api/v1/team/profiles/${encodePathSegment(id)}/versions/${encodePathSegment(version)}/restore`, undefined, body);
   }
 
   /**
@@ -19641,7 +19663,7 @@ export class TabGeckoClient {
         expires: number | null;
       })[];
     }> {
-    return this.request('GET', `/api/v1/team/sharing/${encodeURIComponent(String(kind))}/${encodeURIComponent(String(id))}`, undefined, undefined);
+    return this.request('GET', `/api/v1/team/sharing/${encodePathSegment(kind)}/${encodePathSegment(id)}`, undefined, undefined);
   }
 
   /**
@@ -19840,7 +19862,7 @@ export class TabGeckoClient {
         confirm: ("login" | "upload" | "script" | "sensitive_click" | "delete")[];
       };
     }> {
-    return this.request('PATCH', `/api/v1/tokens/${encodeURIComponent(String(id))}`, undefined, body);
+    return this.request('PATCH', `/api/v1/tokens/${encodePathSegment(id)}`, undefined, body);
   }
 
   /**
@@ -19865,7 +19887,7 @@ export class TabGeckoClient {
         confirm: ("login" | "upload" | "script" | "sensitive_click" | "delete")[];
       };
     }> {
-    return this.request('DELETE', `/api/v1/tokens/${encodeURIComponent(String(id))}`, undefined, undefined);
+    return this.request('DELETE', `/api/v1/tokens/${encodePathSegment(id)}`, undefined, undefined);
   }
 
   /**
@@ -20061,7 +20083,7 @@ export class TabGeckoClient {
    * `DELETE /api/v1/trash/{id}`
    */
   deleteTrashId(id: string): Promise<void> {
-    return this.request('DELETE', `/api/v1/trash/${encodeURIComponent(String(id))}`, undefined, undefined);
+    return this.request('DELETE', `/api/v1/trash/${encodePathSegment(id)}`, undefined, undefined);
   }
 
   /**
@@ -20326,7 +20348,7 @@ export class TabGeckoClient {
       profile_count: number;
       created_at: number;
     } | null> {
-    return this.request('POST', `/api/v1/web-workspace/labels/${encodeURIComponent(String(collection))}/${encodeURIComponent(String(id))}`, undefined, body);
+    return this.request('POST', `/api/v1/web-workspace/labels/${encodePathSegment(collection)}/${encodePathSegment(id)}`, undefined, body);
   }
 
   /**
@@ -20395,7 +20417,7 @@ export class TabGeckoClient {
       updated_at: number;
       secret?: string;
     }> {
-    return this.request('PUT', `/api/v1/webhooks/${encodeURIComponent(String(id))}`, undefined, body);
+    return this.request('PUT', `/api/v1/webhooks/${encodePathSegment(id)}`, undefined, body);
   }
 
   /**
@@ -20407,7 +20429,7 @@ export class TabGeckoClient {
       id: string;
       deleted: true;
     }> {
-    return this.request('DELETE', `/api/v1/webhooks/${encodeURIComponent(String(id))}`, undefined, undefined);
+    return this.request('DELETE', `/api/v1/webhooks/${encodePathSegment(id)}`, undefined, undefined);
   }
 
   /**
@@ -20431,7 +20453,7 @@ export class TabGeckoClient {
         delivered_at: null | number;
       })[];
     }> {
-    return this.request('GET', `/api/v1/webhooks/${encodeURIComponent(String(id))}/deliveries`, query, undefined);
+    return this.request('GET', `/api/v1/webhooks/${encodePathSegment(id)}/deliveries`, query, undefined);
   }
 
   /**
@@ -20453,7 +20475,7 @@ export class TabGeckoClient {
         delivered_at: null | number;
       };
     }> {
-    return this.request('POST', `/api/v1/webhooks/${encodeURIComponent(String(id))}/test`, undefined, undefined);
+    return this.request('POST', `/api/v1/webhooks/${encodePathSegment(id)}/test`, undefined, undefined);
   }
 
   /**
@@ -20593,7 +20615,7 @@ export class TabGeckoClient {
       gap: number;
       margin: number;
     }> {
-    return this.request('PUT', `/api/v1/windows/layouts/${encodeURIComponent(String(id))}`, undefined, body);
+    return this.request('PUT', `/api/v1/windows/layouts/${encodePathSegment(id)}`, undefined, body);
   }
 
   /**
@@ -20616,7 +20638,7 @@ export class TabGeckoClient {
         margin: number;
       } | null;
     }> {
-    return this.request('DELETE', `/api/v1/windows/layouts/${encodeURIComponent(String(id))}`, undefined, undefined);
+    return this.request('DELETE', `/api/v1/windows/layouts/${encodePathSegment(id)}`, undefined, undefined);
   }
 
   /**
@@ -20679,7 +20701,7 @@ export class TabGeckoClient {
     }): Promise<{
       ok: boolean;
     }> {
-    return this.request('POST', `/api/v1/windows/${encodeURIComponent(String(id))}/bounds`, undefined, body);
+    return this.request('POST', `/api/v1/windows/${encodePathSegment(id)}/bounds`, undefined, body);
   }
 }
 
